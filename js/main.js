@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 05 - MAIN CANVAS ENGINE
+   PART 06 - AQUEDUCT BACKGROUND ENGINE
 ========================================= */
 
 const canvas = document.getElementById("gameCanvas");
@@ -13,7 +13,6 @@ const HEIGHT = canvas.height;
 let animationFrame = 0;
 
 // Water particles
-
 const particles = Array.from({ length: 65 }, () => ({
     x: Math.random() * WIDTH,
     y: Math.random() * HEIGHT,
@@ -23,7 +22,6 @@ const particles = Array.from({ length: 65 }, () => ({
 }));
 
 // Background
-
 function drawBackground() {
     const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
 
@@ -39,15 +37,60 @@ function drawBackground() {
         450, 260, 480
     );
 
-    glow.addColorStop(0, "rgba(23, 184, 188, 0.13)");
-    glow.addColorStop(1, "rgba(2, 15, 30, 0)");
+    glow.addColorStop(0, "rgba(23,184,188,0.13)");
+    glow.addColorStop(1, "rgba(2,15,30,0)");
 
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-// Canal network
+// Aqueduct stone pillars
+function drawAqueductPillars() {
+    const pillars = [
+        { x: 80, y: 65, width: 45, height: 95 },
+        { x: 280, y: 65, width: 45, height: 95 },
+        { x: 540, y: 65, width: 45, height: 95 },
+        { x: 790, y: 65, width: 45, height: 95 },
+        { x: 80, y: 405, width: 45, height: 100 },
+        { x: 280, y: 405, width: 45, height: 100 },
+        { x: 540, y: 405, width: 45, height: 100 },
+        { x: 790, y: 405, width: 45, height: 100 }
+    ];
 
+    pillars.forEach(pillar => {
+        ctx.save();
+
+        const stone = ctx.createLinearGradient(
+            pillar.x, pillar.y,
+            pillar.x + pillar.width, pillar.y
+        );
+
+        stone.addColorStop(0, "#294b59");
+        stone.addColorStop(0.5, "#52717a");
+        stone.addColorStop(1, "#203c4a");
+
+        ctx.fillStyle = stone;
+        ctx.fillRect(
+            pillar.x,
+            pillar.y,
+            pillar.width,
+            pillar.height
+        );
+
+        ctx.strokeStyle = "rgba(160,220,220,0.3)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(
+            pillar.x,
+            pillar.y,
+            pillar.width,
+            pillar.height
+        );
+
+        ctx.restore();
+    });
+}
+
+// Main canal
 function drawCanal() {
     ctx.save();
 
@@ -83,7 +126,7 @@ function drawCanal() {
     ctx.bezierCurveTo(470, 285, 450, 100, 620, 145);
     ctx.bezierCurveTo(760, 175, 750, 360, 930, 365);
 
-    ctx.strokeStyle = "rgba(76, 238, 222, 0.45)";
+    ctx.strokeStyle = "rgba(76,238,222,0.45)";
     ctx.lineWidth = 3;
     ctx.setLineDash([12, 16]);
     ctx.stroke();
@@ -111,8 +154,27 @@ function drawBranchCanal() {
     ctx.restore();
 }
 
-// Canal nodes
+// Water reflections
+function drawWaterReflections() {
+    ctx.save();
 
+    for (let i = 0; i < 14; i++) {
+        const x = (i * 73 + animationFrame * 0.4) % WIDTH;
+        const y = 150 + Math.sin(i * 1.7) * 120;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 18, y + 2);
+
+        ctx.strokeStyle = "rgba(135,255,240,0.35)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+// Canal nodes
 function drawNode(x, y, label) {
     ctx.save();
 
@@ -143,7 +205,6 @@ function drawNode(x, y, label) {
 }
 
 // Planimeter wheel
-
 function drawPlanimeter() {
     const x = 230;
     const y = 270;
@@ -181,7 +242,6 @@ function drawPlanimeter() {
         const angle = i * Math.PI / 4 + animationFrame * 0.01;
 
         ctx.beginPath();
-
         ctx.moveTo(
             x + Math.cos(angle) * 21,
             y + Math.sin(angle) * 21
@@ -205,8 +265,7 @@ function drawPlanimeter() {
     ctx.restore();
 }
 
-// Bumper walls
-
+// Bumpers
 function drawBumpers() {
     const bumpers = [
         [480, 230, 535, 190],
@@ -233,8 +292,7 @@ function drawBumpers() {
     });
 }
 
-// Water particles
-
+// Particles
 function drawParticles() {
     particles.forEach(p => {
         p.x += p.speed;
@@ -247,13 +305,12 @@ function drawParticles() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
 
-        ctx.fillStyle = `rgba(116, 255, 240, ${p.alpha})`;
+        ctx.fillStyle = `rgba(116,255,240,${p.alpha})`;
         ctx.fill();
     });
 }
 
-// Decorative information
-
+// Decorations
 function drawDecorations() {
     ctx.save();
 
@@ -262,7 +319,7 @@ function drawDecorations() {
     ctx.textAlign = "left";
     ctx.fillText("DELTA AQUEDUCT // SECTOR 01", 25, 32);
 
-    ctx.fillStyle = "rgba(153, 239, 231, 0.7)";
+    ctx.fillStyle = "rgba(153,239,231,0.7)";
     ctx.font = "11px Arial";
     ctx.fillText("HYDRA SYSTEM ONLINE", 730, 520);
 
@@ -270,17 +327,17 @@ function drawDecorations() {
 }
 
 // Main rendering engine
-
 function renderGame() {
     animationFrame++;
 
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
     drawBackground();
-
+    drawAqueductPillars();
     drawCanal();
+    drawWaterReflections();
 
-    // Part 05: Grid rendering
+    // Grid system
     drawGridSystem();
     drawGridCoordinates();
 
@@ -289,23 +346,16 @@ function renderGame() {
     drawNode(510, 420, "NODE C");
 
     drawBumpers();
-
     drawPlanimeter();
-
     drawParticles();
-
     drawDecorations();
 
-    // Part 04: Game state overlay
     drawGameStateOverlay();
 
     requestAnimationFrame(renderGame);
 }
 
 // Initialize
-
-// Initialize
-
 function initializeGame() {
     if (!canvas || !ctx) {
         console.error("Canvas initialization failed!");
@@ -315,8 +365,7 @@ function initializeGame() {
     renderGame();
 
     console.log("Hydra Planimeter Canvas Initialized!");
-    console.log("Grid System Connected!");
+    console.log("Part 06 Aqueduct Background Ready!");
 }
 
 initializeGame();
-
