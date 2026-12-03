@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hydra Planimeter | Physics Puzzle</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <main class="game-container">
+
+        <header class="game-header">
+            <h1>HYDRA PLANIMETER</h1>
+            <p>Confluent Canal Physics Puzzle</p>
+        </header>
+
+        <section class="game-info">
+            <div class="info-item">
+                <span>LEVEL</span>
+                <strong id="levelDisplay">1</strong>
+            </div>
+
+            <div class="info-item">
+                <span>TARGET AREA</span>
+                <strong id="targetArea">10</strong>
+            </div>
+
+            <div class="info-item">
+                <span>CURRENT AREA</span>
+                <strong id="currentArea">0</strong>
+            </div>
+        </section>
+
+        <section class="canvas-container">
+            <canvas id="gameCanvas" width="900" height="550">
+                Your browser does not support HTML5 Canvas.
+            </canvas>
+        </section>
+
+        <section class="game-controls">
+            <button id="startButton">START GAME</button>
+            <button id="restartButton">RESTART</button>
+        </section>
+
+        <section class="game-message">
+            <p id="gameMessage">Press START GAME to begin.</p>
+        </section>
+
+        <footer>
+            <p>G1087 | Hydra Planimeter | Physics Puzzle</p>
+        </footer>
+
+    </main>
+
+    <script src="js/levels.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/planimeter.js"></script>
+    <script src="js/main.js"></script>
+
+</body>
+</html>
