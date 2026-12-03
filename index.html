@@ -1,24 +1,32 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+        content="Hydra Planimeter - An immersive 2D physics puzzle game.">
+
+    <meta name="theme-color" content="#061526">
 
     <title>Hydra Planimeter | Physics Puzzle</title>
 
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
     <main class="game-container">
 
         <header class="game-header">
             <h1>HYDRA PLANIMETER</h1>
-            <p>Confluent Canal Physics Puzzle</p>
+            <p>CONFLUENT CANAL PHYSICS PUZZLE</p>
         </header>
 
         <section class="game-info">
+
             <div class="info-item">
                 <span>LEVEL</span>
                 <strong id="levelDisplay">1</strong>
@@ -33,32 +41,76 @@
                 <span>CURRENT AREA</span>
                 <strong id="currentArea">0</strong>
             </div>
+
         </section>
 
         <section class="canvas-container">
-            <canvas id="gameCanvas" width="900" height="550">
+
+            <canvas
+                id="gameCanvas"
+                width="900"
+                height="550"
+                aria-label="Hydra Planimeter puzzle game area">
+
                 Your browser does not support HTML5 Canvas.
+
             </canvas>
+
         </section>
 
         <section class="game-controls">
-            <button id="startButton">START GAME</button>
-            <button id="restartButton">RESTART</button>
+
+            <button id="startButton" type="button">
+                START GAME
+            </button>
+
+            <button id="restartButton" type="button">
+                RESTART
+            </button>
+
         </section>
 
-        <section class="game-message">
-            <p id="gameMessage">Press START GAME to begin.</p>
+        <section class="game-message" aria-live="polite">
+            <p id="gameMessage">
+                Welcome to Hydra Planimeter. Start your adventure!
+            </p>
+        </section>
+
+        <section class="game-instructions">
+
+            <h3>HOW TO PLAY</h3>
+
+            <p>
+                <span>ENTER</span> Start Game
+                <span>P</span> Pause / Resume
+                <span>ESC</span> Pause Game
+            </p>
+
         </section>
 
         <footer>
-            <p>G1087 | Hydra Planimeter | Physics Puzzle</p>
+            <p>
+                G1087 | HYDRA PLANIMETER
+                <br>
+                EXPLORE THE DELTA. MASTER THE FLOW.
+            </p>
         </footer>
 
     </main>
 
+    <!-- Game Modules -->
+
     <script src="js/levels.js"></script>
     <script src="js/physics.js"></script>
     <script src="js/planimeter.js"></script>
+
+    <!-- Game State -->
+    <script src="js/gameState.js"></script>
+
+    <!-- Part 05: Grid System -->
+    <script src="js/grid.js"></script>
+
+    <!-- Main Engine -->
     <script src="js/main.js"></script>
 
 </body>
