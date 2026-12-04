@@ -259,9 +259,15 @@ function renderGame() {
     animationFrame++;
 
     // Update wheel animation and movement
-    updatePlanimeter();
-    updatePlanimeterMovement();
+    const deltaTime = Math.min(
+    (timestamp - (window.lastFrameTime || timestamp)) / 1000,
+    0.05
+    );
 
+    window.lastFrameTime = timestamp;
+
+    updatePlanimeter(deltaTime);
+    updatePlanimeterMovement(deltaTime);
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
     drawBackground();

@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 09 - MOUSE CONTROLS
+   PART 10 - SMOOTH WHEEL MOVEMENT
 ========================================= */
 
 const PLANIMETER = {
@@ -10,11 +10,16 @@ const PLANIMETER = {
     radius: 19,
     rotation: 0,
     pulse: 0,
-    speed: 3,
+
+    speed: 180,
     minX: 30,
     maxX: 870,
     minY: 30,
-    maxY: 520
+    maxY: 520,
+
+    velocityX: 0,
+    velocityY: 0,
+    friction: 12
 };
 
 const PLANIMETER_KEYS = {
@@ -28,6 +33,8 @@ const PLANIMETER_MOUSE = {
     dragging: false,
     pointerId: null
 };
+
+let planimeterLastTime = 0;
 
 /* =========================================
    KEYBOARD CONTROLS
@@ -71,6 +78,9 @@ function clearPlanimeterKeys() {
     PLANIMETER_KEYS.down = false;
     PLANIMETER_KEYS.left = false;
     PLANIMETER_KEYS.right = false;
+
+    PLANIMETER.velocityX = 0;
+    PLANIMETER.velocityY = 0;
 }
 
 function initializePlanimeterControls() {
@@ -80,9 +90,7 @@ function initializePlanimeterControls() {
     window.addEventListener("blur", clearPlanimeterKeys);
 
     document.addEventListener("visibilitychange", function () {
-        if (document.hidden) {
-            clearPlanimeterKeys();
-        }
+        if (document.hidden) clearPlanimeterKeys();
     });
 }
 
@@ -104,17 +112,16 @@ function initializeMouseControls() {
         const rect = canvasElement.getBoundingClientRect();
 
         const mouseX =
-            (event.clientX - rect.left) * (canvasElement.width / rect.width);
+            (event.clientX - rect.left) * canvasElement.width / rect.width;
 
         const mouseY =
-            (event.clientY - rect.top) * (canvasElement.height / rect.height);
+            (event.clientY - rect.top) * canvasElement.height / rect.height;
 
         const distance = Math.hypot(
             mouseX - PLANIMETER.x,
             mouseY - PLANIMETER.y
         );
 
-        // Drag starts only when the wheel is clicked
         if (distance <= PLANIMETER.radius + 12) {
             PLANIMETER_MOUSE.dragging = true;
             PLANIMETER_MOUSE.pointerId = event.pointerId;
@@ -128,18 +135,19 @@ function initializeMouseControls() {
 
     canvasElement.addEventListener("pointermove", function (event) {
         if (!PLANIMETER_MOUSE.dragging) return;
-
         if (event.pointerId !== PLANIMETER_MOUSE.pointerId) return;
-
         if (gameState !== "playing") return;
 
         const rect = canvasElement.getBoundingClientRect();
 
         PLANIMETER.x =
-            (event.clientX - rect.left) * (canvasElement.width / rect.width);
+            (event.clientX - rect.left) * canvasElement.width / rect.width;
 
         PLANIMETER.y =
-            (event.clientY - rect.top) * (canvasElement.height / rect.height);
+            (event.clientY - rect.top) * canvasElement.height / rect.height;
+
+        PLANIMETER.velocityX = 0;
+        PLANIMETER.velocityY = 0;
 
         clampPlanimeterPosition();
 
@@ -160,34 +168,40 @@ function initializeMouseControls() {
         PLANIMETER_MOUSE.dragging = false;
         PLANIMETER_MOUSE.pointerId = null;
     });
-
-    console.log("Hydra Planimeter Mouse Controls Ready!");
 }
 
 /* =========================================
-   WHEEL MOVEMENT
+   SMOOTH MOVEMENT
 ========================================= */
 
-function updatePlanimeterMovement() {
-    if (gameState !== "playing") return;
+function updatePlanimeterMovement(deltaTime = 1 / 60) {
+    if (gameState !== "playing") {
+        clearPlanimeterKeys();
+        return;
+    }
 
     if (PLANIMETER_MOUSE.dragging) return;
 
-    let moveX = 0;
-    let moveY = 0;
+    const dt = Math.min(deltaTime, 0.05);
 
-    if (PLANIMETER_KEYS.left) moveX--;
-    if (PLANIMETER_KEYS.right) moveX++;
-    if (PLANIMETER_KEYS.up) moveY--;
-    if (PLANIMETER_KEYS.down) moveY++;
+    let inputX = 0;
+    let inputY = 0;
 
-    if (moveX !== 0 && moveY !== 0) {
-        moveX *= Math.SQRT1_2;
-        moveY *= Math.SQRT1_2;
+    if (PLANIMETER_KEYS.left) inputX--;
+    if (PLANIMETER_KEYS.right) inputX++;
+    if (PLANIMETER_KEYS.up) inputY--;
+    if (PLANIMETER_KEYS.down) inputY++;
+
+    if (inputX !== 0 && inputY !== 0) {
+        inputX *= Math.SQRT1_2;
+        inputY *= Math.SQRT1_2;
     }
 
-    PLANIMETER.x += moveX * PLANIMETER.speed;
-    PLANIMETER.y += moveY * PLANIMETER.speed;
+    PLANIMETER.velocityX = inputX * PLANIMETER.speed;
+    PLANIMETER.velocityY = inputY * PLANIMETER.speed;
+
+    PLANIMETER.x += PLANIMETER.velocityX * dt;
+    PLANIMETER.y += PLANIMETER.velocityY * dt;
 
     clampPlanimeterPosition();
 }
@@ -196,13 +210,15 @@ function updatePlanimeterMovement() {
    WHEEL ANIMATION
 ========================================= */
 
-function updatePlanimeter() {
-    PLANIMETER.rotation += 0.025;
-    PLANIMETER.pulse += 0.04;
+function updatePlanimeter(deltaTime = 1 / 60) {
+    const dt = Math.min(deltaTime, 0.05);
+
+    PLANIMETER.rotation += 1.5 * dt;
+    PLANIMETER.pulse += 2.4 * dt;
 }
 
 /* =========================================
-   DRAW PLANIMETER WHEEL
+   DRAW WHEEL
 ========================================= */
 
 function drawPlanimeterWheel(ctx) {
@@ -210,7 +226,6 @@ function drawPlanimeterWheel(ctx) {
 
     ctx.save();
 
-    // Outer glow
     ctx.shadowColor = "#42f5d7";
     ctx.shadowBlur = 18;
 
@@ -228,7 +243,6 @@ function drawPlanimeterWheel(ctx) {
 
     ctx.shadowBlur = 0;
 
-    // Wheel border
     ctx.beginPath();
     ctx.arc(
         PLANIMETER.x,
@@ -242,9 +256,7 @@ function drawPlanimeterWheel(ctx) {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Rotating wheel marks
     ctx.save();
-
     ctx.translate(PLANIMETER.x, PLANIMETER.y);
     ctx.rotate(PLANIMETER.rotation);
 
@@ -262,7 +274,6 @@ function drawPlanimeterWheel(ctx) {
 
     ctx.restore();
 
-    // Center
     ctx.beginPath();
     ctx.arc(
         PLANIMETER.x,
@@ -279,7 +290,7 @@ function drawPlanimeterWheel(ctx) {
 }
 
 /* =========================================
-   POSITION LIMITS
+   BOUNDARY
 ========================================= */
 
 function clampPlanimeterPosition() {
@@ -295,12 +306,13 @@ function clampPlanimeterPosition() {
 }
 
 /* =========================================
-   RESET WHEEL
+   RESET
 ========================================= */
 
 function resetPlanimeter() {
     PLANIMETER.x = 230;
     PLANIMETER.y = 270;
+
     PLANIMETER.rotation = 0;
     PLANIMETER.pulse = 0;
 
@@ -322,4 +334,4 @@ if (document.readyState === "loading") {
     initializeMouseControls();
 }
 
-console.log("Hydra Planimeter Part 09 Ready!");
+console.log("Hydra Planimeter Part 10 Ready!");
