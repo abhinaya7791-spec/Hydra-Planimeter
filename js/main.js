@@ -266,7 +266,8 @@ function renderGame() {
 
     window.lastFrameTime = timestamp;
 
-    updatePlanimeter(deltaTime);
+    updatePhysics(deltaTime);
+updatePlanimeter(deltaTime);
     updatePlanimeterMovement(deltaTime);
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
