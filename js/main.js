@@ -11,8 +11,8 @@ if (!canvas || !ctx) {
     console.error("Hydra Planimeter: Canvas not found!");
 } else {
 
-    const WIDTH = canvas.width;
-    const HEIGHT = canvas.height;
+    window.WIDTH = canvas.width;
+    window.HEIGHT = canvas.height;
 
     let animationFrame = 0;
     let lastFrameTime = 0;
@@ -298,6 +298,7 @@ if (!canvas || !ctx) {
         drawAngledBumpers(ctx);
 
         // Planimeter wheel
+        drawBoundaryTrace(ctx);
         drawPlanimeterWheel(ctx);
 
         // Water effects
