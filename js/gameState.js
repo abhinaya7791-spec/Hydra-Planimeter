@@ -55,7 +55,10 @@ function restartGame() {
     if (typeof clearBoundaryTrace === "function") {
         clearBoundaryTrace();
     }
-
+    
+    if (typeof resetAreaValidation === "function") {
+    resetAreaValidation();
+    } 
     const areaElement = document.getElementById("currentArea");
 
     if (areaElement) {
