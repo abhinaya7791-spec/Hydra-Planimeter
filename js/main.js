@@ -1,8 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 19 - MAIN CANVAS ENGINE
-   Level Instructions Integration
+   PART 22 - MULTIPLE NODE SYSTEM
 ========================================= */
 
 const canvas = document.getElementById("gameCanvas");
@@ -25,6 +24,7 @@ const particles = Array.from({ length: 65 }, () => ({
 
 function drawBackground() {
     const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+
     gradient.addColorStop(0, "#071b2b");
     gradient.addColorStop(1, "#020b16");
 
@@ -101,30 +101,56 @@ function drawBranchCanal() {
     ctx.restore();
 }
 
+// PART 22: Dynamic multiple nodes
 function drawNodes() {
-    const nodes = [
-        { x: 374, y: 398 },
-        { x: 638, y: 248 },
-        { x: 538, y: 498 }
-    ];
+    if (typeof getLevelNodes !== "function") {
+        return;
+    }
+
+    const nodes = getLevelNodes();
+
+    ctx.save();
 
     nodes.forEach((node, index) => {
-        ctx.save();
+        const pulse = Math.sin(animationFrame * 0.06 + index) * 2;
+        const radius = 9 + pulse;
 
+        // Node glow
         ctx.beginPath();
-        ctx.arc(node.x, node.y, 9, 0, Math.PI * 2);
+        ctx.arc(node.x, node.y, radius + 6, 0, Math.PI * 2);
+
+        ctx.fillStyle = "rgba(0, 229, 255, 0.12)";
+        ctx.fill();
+
+        // Node circle
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+
         ctx.fillStyle = "#00e5ff";
         ctx.shadowColor = "#00e5ff";
         ctx.shadowBlur = 15;
         ctx.fill();
 
         ctx.shadowBlur = 0;
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "12px Arial";
-        ctx.fillText(String.fromCharCode(65 + index), node.x + 14, node.y - 12);
 
-        ctx.restore();
+        // Node border
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Node label
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            node.id || String.fromCharCode(65 + index),
+            node.x,
+            node.y - 17
+        );
     });
+
+    ctx.restore();
 }
 
 function drawWaterParticles(deltaTime) {
@@ -138,6 +164,7 @@ function drawWaterParticles(deltaTime) {
         }
 
         ctx.beginPath();
+
         ctx.arc(
             particle.x,
             particle.y,
@@ -146,7 +173,9 @@ function drawWaterParticles(deltaTime) {
             Math.PI * 2
         );
 
-        ctx.fillStyle = `rgba(80, 220, 255, ${particle.alpha})`;
+        ctx.fillStyle =
+            `rgba(80, 220, 255, ${particle.alpha})`;
+
         ctx.fill();
     });
 
@@ -192,6 +221,8 @@ function renderGame(timestamp) {
     drawCanal();
     drawBranchCanal();
     drawDecorations();
+
+    // Draw all nodes from the active level
     drawNodes();
 
     drawWaterParticles(deltaTime);
@@ -233,18 +264,20 @@ function renderGame(timestamp) {
         drawGameStateOverlay();
     }
 
-    // PART 19: Level instructions panel
     if (typeof drawLevelInstructions === "function") {
         drawLevelInstructions(ctx);
     }
 
-    animationFrame++;
-    animationFrame %= 100000;
+    if (typeof drawLevel1WinScreen === "function") {
+        drawLevel1WinScreen(ctx);
+    }
 
-    animationFrame = requestAnimationFrame(renderGame);
+    animationFrame = animationFrame % 100000;
+
+    requestAnimationFrame(renderGame);
 }
 
 // Start canvas engine
 renderGame(0);
 
-console.log("Hydra Planimeter Part 19: Main Canvas Ready!");
+console.log("Hydra Planimeter Part 22: Multiple Nodes Ready!");
