@@ -298,6 +298,8 @@ if (!canvas || !ctx) {
         drawAngledBumpers(ctx);
 
         // Planimeter wheel
+        updateBoundaryArea();
+        drawBoundaryArea(ctx);
         drawBoundaryTrace(ctx);
         drawPlanimeterWheel(ctx);
 
