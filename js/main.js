@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 22 - MULTIPLE NODE SYSTEM
+   PART 26 - LIVE HUD SYSTEM
 ========================================= */
 
 const canvas = document.getElementById("gameCanvas");
@@ -13,6 +13,11 @@ window.HEIGHT = canvas.height;
 let animationFrame = 0;
 let lastFrameTime = 0;
 
+// HUD movement tracking
+let previousWheelX = null;
+let previousWheelY = null;
+let wheelWasMoving = false;
+
 // Water particles
 const particles = Array.from({ length: 65 }, () => ({
     x: Math.random() * WIDTH,
@@ -22,6 +27,7 @@ const particles = Array.from({ length: 65 }, () => ({
     alpha: Math.random() * 0.5 + 0.2
 }));
 
+// Background
 function drawBackground() {
     const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
 
@@ -101,7 +107,7 @@ function drawBranchCanal() {
     ctx.restore();
 }
 
-// PART 22: Dynamic multiple nodes
+// Multiple Nodes
 function drawNodes() {
     if (typeof getLevelNodes !== "function") {
         return;
@@ -115,14 +121,12 @@ function drawNodes() {
         const pulse = Math.sin(animationFrame * 0.06 + index) * 2;
         const radius = 9 + pulse;
 
-        // Node glow
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius + 6, 0, Math.PI * 2);
 
         ctx.fillStyle = "rgba(0, 229, 255, 0.12)";
         ctx.fill();
 
-        // Node circle
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
 
@@ -133,12 +137,10 @@ function drawNodes() {
 
         ctx.shadowBlur = 0;
 
-        // Node border
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Node label
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 13px Arial";
         ctx.textAlign = "center";
@@ -153,6 +155,7 @@ function drawNodes() {
     ctx.restore();
 }
 
+// Water Particles
 function drawWaterParticles(deltaTime) {
     ctx.save();
 
@@ -182,6 +185,7 @@ function drawWaterParticles(deltaTime) {
     ctx.restore();
 }
 
+// Grid Decorations
 function drawDecorations() {
     ctx.save();
 
@@ -205,6 +209,162 @@ function drawDecorations() {
     ctx.restore();
 }
 
+// PART 26: Track movement episodes
+function updateHUDMovementCount() {
+    if (
+        typeof PLANIMETER === "undefined" ||
+        typeof gameMoves === "undefined"
+    ) {
+        return;
+    }
+
+    const currentX = PLANIMETER.x;
+    const currentY = PLANIMETER.y;
+
+    if (previousWheelX === null || previousWheelY === null) {
+        previousWheelX = currentX;
+        previousWheelY = currentY;
+        return;
+    }
+
+    const distance = Math.hypot(
+        currentX - previousWheelX,
+        currentY - previousWheelY
+    );
+
+    const isMoving = distance > 0.15;
+
+    if (isMoving && !wheelWasMoving && gameState === "playing") {
+        gameMoves++;
+    }
+
+    wheelWasMoving = isMoving;
+
+    previousWheelX = currentX;
+    previousWheelY = currentY;
+
+    if (gameState !== "playing") {
+        wheelWasMoving = false;
+    }
+}
+
+// Format elapsed time
+function getElapsedGameTime() {
+    if (!gameStartTime) {
+        return "00:00";
+    }
+
+    const elapsed = gameState === "playing" || gameState === "paused"
+        ? Math.floor((Date.now() - gameStartTime) / 1000)
+        : 0;
+
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+
+    return (
+        String(minutes).padStart(2, "0") +
+        ":" +
+        String(seconds).padStart(2, "0")
+    );
+}
+
+// PART 26: Draw Live HUD
+function drawLiveHUD() {
+    const levelText = typeof currentLevel !== "undefined"
+        ? currentLevel
+        : 1;
+
+    const scoreText = typeof gameScore !== "undefined"
+        ? gameScore
+        : 0;
+
+    const movesText = typeof gameMoves !== "undefined"
+        ? gameMoves
+        : 0;
+
+    const targetElement = document.getElementById("targetArea");
+    const currentElement = document.getElementById("currentArea");
+
+    const targetText = targetElement
+        ? targetElement.textContent
+        : "--";
+
+    const currentText = currentElement
+        ? currentElement.textContent
+        : "0.00";
+
+    const timeText = getElapsedGameTime();
+
+    const panelX = 16;
+    const panelY = 16;
+    const panelWidth = 210;
+    const panelHeight = 142;
+
+    ctx.save();
+
+    // HUD Panel
+    ctx.fillStyle = "rgba(2, 15, 29, 0.88)";
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.roundRect(
+        panelX,
+        panelY,
+        panelWidth,
+        panelHeight,
+        10
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // HUD Heading
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = "#55f5d2";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText("GAME STATUS", panelX + 14, panelY + 19);
+
+    ctx.strokeStyle = "rgba(85, 245, 210, 0.25)";
+    ctx.beginPath();
+    ctx.moveTo(panelX + 12, panelY + 36);
+    ctx.lineTo(panelX + panelWidth - 12, panelY + 36);
+    ctx.stroke();
+
+    const rows = [
+        ["LEVEL", levelText],
+        ["TARGET AREA", targetText],
+        ["CURRENT AREA", currentText],
+        ["SCORE", scoreText],
+        ["MOVES", movesText],
+        ["TIME", timeText]
+    ];
+
+    rows.forEach((row, index) => {
+        const column = index < 3 ? 0 : 1;
+        const rowIndex = index < 3 ? index : index - 3;
+
+        const x = column === 0
+            ? panelX + 14
+            : panelX + 116;
+
+        const y = panelY + 53 + rowIndex * 27;
+
+        ctx.fillStyle = "#8aa9bb";
+        ctx.font = "10px Arial";
+        ctx.fillText(row[0], x, y - 6);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px Arial";
+        ctx.fillText(String(row[1]), x, y + 8);
+    });
+
+    ctx.restore();
+}
+
+// Main Render Loop
 function renderGame(timestamp) {
     const deltaTime = lastFrameTime === 0
         ? 1 / 60
@@ -222,9 +382,7 @@ function renderGame(timestamp) {
     drawBranchCanal();
     drawDecorations();
 
-    // Draw all nodes from the active level
     drawNodes();
-
     drawWaterParticles(deltaTime);
 
     if (typeof updatePhysics === "function") {
@@ -239,16 +397,21 @@ function renderGame(timestamp) {
         updatePlanimeter();
     }
 
+    updateHUDMovementCount();
+
     if (typeof drawAngledBumpers === "function") {
         drawAngledBumpers(ctx);
     }
-    
+
     if (typeof drawFloodgates === "function") {
-    drawFloodgates(ctx);
+        drawFloodgates(ctx);
     }
-    
-    if (typeof drawBoundaryArea === "function") {
+
+    if (typeof updateBoundaryArea === "function") {
         updateBoundaryArea();
+    }
+
+    if (typeof drawBoundaryArea === "function") {
         drawBoundaryArea(ctx);
     }
 
@@ -263,6 +426,9 @@ function renderGame(timestamp) {
     if (typeof drawGrid === "function") {
         drawGrid(ctx);
     }
+
+    // Draw live HUD
+    drawLiveHUD();
 
     if (typeof drawGameStateOverlay === "function") {
         drawGameStateOverlay();
@@ -281,7 +447,7 @@ function renderGame(timestamp) {
     requestAnimationFrame(renderGame);
 }
 
-// Start canvas engine
+// Start Canvas Engine
 renderGame(0);
 
-console.log("Hydra Planimeter Part 22: Multiple Nodes Ready!");
+console.log("Hydra Planimeter Part 26: Live HUD Ready!");
