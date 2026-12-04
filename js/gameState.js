@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 15 - GAME STATE MANAGEMENT
+   PART 18 - GAME STATE MANAGEMENT
 ========================================= */
 
 let gameState = "menu";
@@ -15,28 +15,36 @@ function changeGameState(newState) {
     updateGameInterface();
 }
 
+// Start Game
 function startGame() {
     if (gameState === "menu" || gameState === "paused") {
 
         if (gameState === "menu") {
             gameStartTime = Date.now();
-        }
 
-        // Start boundary tracing
-        if (typeof startBoundaryTrace === "function") {
-            startBoundaryTrace();
+            // Initialize Level 1 map
+            if (typeof initializeLevelMap === "function") {
+                initializeLevelMap(currentLevel);
+            }
+
+            // Start boundary tracing
+            if (typeof startBoundaryTrace === "function") {
+                startBoundaryTrace();
+            }
         }
 
         changeGameState("playing");
     }
 }
 
+// Pause Game
 function pauseGame() {
     if (gameState === "playing") {
         changeGameState("paused");
     }
 }
 
+// Restart Game
 function restartGame() {
     currentLevel = 1;
     gameScore = 0;
@@ -55,24 +63,33 @@ function restartGame() {
     if (typeof clearBoundaryTrace === "function") {
         clearBoundaryTrace();
     }
-    
+
+    // Reset area validation
     if (typeof resetAreaValidation === "function") {
-    resetAreaValidation();
-    } 
+        resetAreaValidation();
+    }
+
+    // Reinitialize Level 1 map
+    if (typeof initializeLevelMap === "function") {
+        initializeLevelMap(currentLevel);
+    }
+
+    // Reset current area display
     const areaElement = document.getElementById("currentArea");
 
     if (areaElement) {
-        areaElement.textContent = "0";
+        areaElement.textContent = "0.00";
     }
 
     changeGameState("playing");
 
-    // Start a fresh trace
+    // Start a fresh boundary trace
     if (typeof startBoundaryTrace === "function") {
         startBoundaryTrace();
     }
 }
 
+// Update Game Interface
 function updateGameInterface() {
     const startButton = document.getElementById("startButton");
     const restartButton = document.getElementById("restartButton");
@@ -109,6 +126,7 @@ function updateGameInterface() {
     }
 }
 
+// Draw Game Overlay
 function drawGameStateOverlay() {
     if (gameState === "playing") return;
 
@@ -145,6 +163,7 @@ function drawGameStateOverlay() {
     ctx.restore();
 }
 
+// Button and Keyboard Events
 document.addEventListener("DOMContentLoaded", function() {
     const startButton = document.getElementById("startButton");
     const restartButton = document.getElementById("restartButton");
@@ -178,18 +197,22 @@ document.addEventListener("DOMContentLoaded", function() {
     updateGameInterface();
 });
 
+// Complete Level
 window.completeCurrentLevel = function() {
     changeGameState("won");
+
     if (typeof stopBoundaryTrace === "function") {
         stopBoundaryTrace();
     }
 };
 
+// Fail Level
 window.failCurrentLevel = function() {
     changeGameState("lost");
+
     if (typeof stopBoundaryTrace === "function") {
         stopBoundaryTrace();
     }
 };
 
-console.log("Hydra Planimeter Game State Ready!");
+console.log("Hydra Planimeter Part 18: Game State Ready!");
