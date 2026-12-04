@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 15 - BOUNDARY TRACING SYSTEM
+   PART 24 - PLANIMETER + FLOODGATE COLLISION
 ========================================= */
 
 const PLANIMETER = {
@@ -34,7 +34,6 @@ const PLANIMETER_MOUSE = {
     pointerId: null
 };
 
-// Boundary tracing data
 const BOUNDARY_TRACE = {
     points: [],
     active: false,
@@ -43,7 +42,10 @@ const BOUNDARY_TRACE = {
     completed: false
 };
 
-// Start a new boundary trace
+/* =========================================
+   BOUNDARY TRACING
+========================================= */
+
 function startBoundaryTrace() {
     BOUNDARY_TRACE.points = [];
     BOUNDARY_TRACE.active = true;
@@ -54,7 +56,6 @@ function startBoundaryTrace() {
     console.log("Boundary tracing started!");
 }
 
-// Record wheel position
 function recordBoundaryPoint(x, y) {
     if (!BOUNDARY_TRACE.active) return;
 
@@ -64,6 +65,7 @@ function recordBoundaryPoint(x, y) {
     if (lastPoint) {
         const dx = x - lastPoint.x;
         const dy = y - lastPoint.y;
+
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance < BOUNDARY_TRACE.minimumDistance) {
@@ -80,7 +82,6 @@ function recordBoundaryPoint(x, y) {
     points.push({ x, y });
 }
 
-// Stop boundary tracing
 function stopBoundaryTrace() {
     BOUNDARY_TRACE.active = false;
     BOUNDARY_TRACE.completed = true;
@@ -92,7 +93,6 @@ function stopBoundaryTrace() {
     );
 }
 
-// Draw recorded boundary
 function drawBoundaryTrace(ctx) {
     const points = BOUNDARY_TRACE.points;
 
@@ -119,21 +119,31 @@ function drawBoundaryTrace(ctx) {
     ctx.restore();
 }
 
-// Clear trace
 function clearBoundaryTrace() {
     BOUNDARY_TRACE.points = [];
     BOUNDARY_TRACE.active = false;
     BOUNDARY_TRACE.completed = false;
 }
 
-// Keyboard controls
+/* =========================================
+   KEYBOARD CONTROLS
+========================================= */
+
 function initializePlanimeterControls() {
     window.addEventListener("keydown", function(event) {
         const key = event.key.toLowerCase();
 
         if (
-            ["arrowup", "arrowdown", "arrowleft",
-             "arrowright", "w", "a", "s", "d"].includes(key)
+            [
+                "arrowup",
+                "arrowdown",
+                "arrowleft",
+                "arrowright",
+                "w",
+                "a",
+                "s",
+                "d"
+            ].includes(key)
         ) {
             event.preventDefault();
         }
@@ -184,7 +194,10 @@ function clearPlanimeterKeys() {
     });
 }
 
-// Convert pointer position
+/* =========================================
+   MOUSE CONTROLS
+========================================= */
+
 function getCanvasPointerPosition(event, canvas) {
     const rect = canvas.getBoundingClientRect();
 
@@ -197,15 +210,16 @@ function getCanvasPointerPosition(event, canvas) {
     };
 }
 
-// Mouse controls
 function initializeMouseControls() {
     const canvas = document.getElementById("gameCanvas");
 
     if (!canvas) return;
 
     canvas.addEventListener("pointerdown", function(event) {
-        if (typeof gameState !== "undefined" &&
-            gameState !== "playing") return;
+        if (
+            typeof gameState !== "undefined" &&
+            gameState !== "playing"
+        ) return;
 
         const pointer = getCanvasPointerPosition(event, canvas);
 
@@ -219,6 +233,7 @@ function initializeMouseControls() {
             PLANIMETER_MOUSE.pointerId = event.pointerId;
 
             clearPlanimeterKeys();
+
             canvas.setPointerCapture(event.pointerId);
         }
     });
@@ -244,6 +259,12 @@ function initializeMouseControls() {
         if (typeof resolveBumperRebounds === "function") {
             resolveBumperRebounds(PLANIMETER);
         }
+
+        if (typeof resolveFloodgateCollisions === "function") {
+            resolveFloodgateCollisions(PLANIMETER);
+        }
+
+        recordBoundaryPoint(PLANIMETER.x, PLANIMETER.y);
     });
 
     function stopDragging(event) {
@@ -261,7 +282,10 @@ function initializeMouseControls() {
     canvas.addEventListener("lostpointercapture", stopDragging);
 }
 
-// Movement
+/* =========================================
+   MOVEMENT + COLLISION SYSTEM
+========================================= */
+
 function updatePlanimeterMovement(deltaTime = 1 / 60) {
     if (
         typeof gameState !== "undefined" &&
@@ -296,21 +320,32 @@ function updatePlanimeterMovement(deltaTime = 1 / 60) {
 
     clampPlanimeterPosition();
 
+    // Angled bumper collision
     if (typeof resolveBumperRebounds === "function") {
         resolveBumperRebounds(PLANIMETER);
+    }
+
+    // Floodgate collision - Level 2
+    if (
+        typeof resolveFloodgateCollisions === "function" &&
+        typeof currentLevel !== "undefined"
+    ) {
+        resolveFloodgateCollisions(PLANIMETER);
     }
 
     // Record wheel movement
     recordBoundaryPoint(PLANIMETER.x, PLANIMETER.y);
 }
 
-// Wheel animation
+/* =========================================
+   WHEEL ANIMATION
+========================================= */
+
 function updatePlanimeter(deltaTime = 1 / 60) {
     PLANIMETER.rotation += deltaTime * 2.5;
     PLANIMETER.pulse += deltaTime * 3;
 }
 
-// Draw wheel
 function drawPlanimeterWheel(ctx) {
     ctx.save();
 
@@ -347,7 +382,10 @@ function drawPlanimeterWheel(ctx) {
     ctx.restore();
 }
 
-// Boundary clamp
+/* =========================================
+   POSITION LIMITS
+========================================= */
+
 function clampPlanimeterPosition() {
     if (PLANIMETER.x < PLANIMETER.minX) {
         PLANIMETER.x = PLANIMETER.minX;
@@ -370,7 +408,10 @@ function clampPlanimeterPosition() {
     }
 }
 
-// Reset wheel and trace
+/* =========================================
+   RESET SYSTEM
+========================================= */
+
 function resetPlanimeter() {
     PLANIMETER.x = 230;
     PLANIMETER.y = 270;
@@ -389,11 +430,14 @@ function resetPlanimeter() {
     clearBoundaryTrace();
 }
 
-// Initialize
+/* =========================================
+   INITIALIZATION
+========================================= */
+
 initializePlanimeterControls();
 
 document.addEventListener("DOMContentLoaded", function() {
     initializeMouseControls();
 });
 
-console.log("Hydra Planimeter Part 15 Ready!");
+console.log("Hydra Planimeter Part 24 Ready!");
