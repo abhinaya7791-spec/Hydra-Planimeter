@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 18 - GAME STATE MANAGEMENT
+   PART 25 - LEVEL 2 REPOSITIONING
 ========================================= */
 
 let gameState = "menu";
@@ -20,14 +20,13 @@ function startGame() {
     if (gameState === "menu" || gameState === "paused") {
 
         if (gameState === "menu") {
+            currentLevel = 1;
             gameStartTime = Date.now();
 
-            // Initialize Level 1 map
             if (typeof initializeLevelMap === "function") {
                 initializeLevelMap(currentLevel);
             }
 
-            // Start boundary tracing
             if (typeof startBoundaryTrace === "function") {
                 startBoundaryTrace();
             }
@@ -42,6 +41,64 @@ function pauseGame() {
     if (gameState === "playing") {
         changeGameState("paused");
     }
+}
+
+// Start Level 2
+function startLevelTwo() {
+    if (gameState !== "won" || currentLevel !== 1) {
+        return;
+    }
+
+    currentLevel = 2;
+    gameMoves = 0;
+
+    // Reset wheel and movement
+    if (typeof resetPlanimeter === "function") {
+        resetPlanimeter();
+    }
+
+    // Reset grid
+    if (typeof resetGrid === "function") {
+        resetGrid();
+    }
+
+    // Clear old boundary
+    if (typeof clearBoundaryTrace === "function") {
+        clearBoundaryTrace();
+    }
+
+    // Reset area validation
+    if (typeof resetAreaValidation === "function") {
+        resetAreaValidation();
+    }
+
+    // Reset floodgates
+    if (typeof resetFloodgates === "function") {
+        resetFloodgates();
+    }
+
+    // Load Level 2 map and starting position
+    if (typeof initializeLevelMap === "function") {
+        initializeLevelMap(2);
+    }
+
+    // Reset displayed area
+    const areaElement = document.getElementById("currentArea");
+
+    if (areaElement) {
+        areaElement.textContent = "0.00";
+    }
+
+    // Start a fresh boundary trace
+    if (typeof startBoundaryTrace === "function") {
+        startBoundaryTrace();
+    }
+
+    gameStartTime = Date.now();
+
+    changeGameState("playing");
+
+    console.log("Hydra Planimeter: Level 2 Started!");
 }
 
 // Restart Game
@@ -59,22 +116,22 @@ function restartGame() {
         resetGrid();
     }
 
-    // Clear previous boundary trace
     if (typeof clearBoundaryTrace === "function") {
         clearBoundaryTrace();
     }
 
-    // Reset area validation
     if (typeof resetAreaValidation === "function") {
         resetAreaValidation();
     }
 
-    // Reinitialize Level 1 map
-    if (typeof initializeLevelMap === "function") {
-        initializeLevelMap(currentLevel);
+    if (typeof resetFloodgates === "function") {
+        resetFloodgates();
     }
 
-    // Reset current area display
+    if (typeof initializeLevelMap === "function") {
+        initializeLevelMap(1);
+    }
+
     const areaElement = document.getElementById("currentArea");
 
     if (areaElement) {
@@ -83,7 +140,6 @@ function restartGame() {
 
     changeGameState("playing");
 
-    // Start a fresh boundary trace
     if (typeof startBoundaryTrace === "function") {
         startBoundaryTrace();
     }
@@ -114,15 +170,25 @@ function updateGameInterface() {
     }
 
     if (message) {
-        const messages = {
-            menu: "Press Start Game to begin!",
-            playing: "Game in progress!",
-            paused: "Game Paused",
-            won: "Level Completed!",
-            lost: "Game Over!"
-        };
+        let messageText = "";
 
-        message.textContent = messages[gameState] || "";
+        if (gameState === "menu") {
+            messageText = "Press Start Game to begin!";
+        } else if (gameState === "playing") {
+            messageText = currentLevel === 2
+                ? "Level 2 - Floodgate Challenge!"
+                : "Game in progress!";
+        } else if (gameState === "paused") {
+            messageText = "Game Paused";
+        } else if (gameState === "won") {
+            messageText = currentLevel === 1
+                ? "Level 1 Complete! Press N for Level 2"
+                : "Level 2 Completed!";
+        } else if (gameState === "lost") {
+            messageText = "Game Over!";
+        }
+
+        message.textContent = messageText;
     }
 }
 
@@ -145,8 +211,13 @@ function drawGameStateOverlay() {
         title = "GAME PAUSED";
         subtitle = "Press P or Resume Game";
     } else if (gameState === "won") {
-        title = "LEVEL COMPLETED!";
-        subtitle = "Press Restart to play again";
+        title = currentLevel === 1
+            ? "LEVEL 1 COMPLETED!"
+            : "LEVEL 2 COMPLETED!";
+
+        subtitle = currentLevel === 1
+            ? "Press N to enter Level 2"
+            : "Press R to play again";
     } else if (gameState === "lost") {
         title = "GAME OVER";
         subtitle = "Press Restart to try again";
@@ -177,7 +248,9 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     document.addEventListener("keydown", function(event) {
-        if (event.key.toLowerCase() === "p") {
+        const key = event.key.toLowerCase();
+
+        if (key === "p") {
             if (gameState === "playing") {
                 pauseGame();
             } else if (gameState === "paused") {
@@ -191,6 +264,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (event.key === "Escape" && gameState === "playing") {
             pauseGame();
+        }
+
+        if (key === "n" && gameState === "won" && currentLevel === 1) {
+            startLevelTwo();
+        }
+
+        if (key === "r" && gameState !== "playing") {
+            restartGame();
         }
     });
 
@@ -215,4 +296,4 @@ window.failCurrentLevel = function() {
     }
 };
 
-console.log("Hydra Planimeter Part 18: Game State Ready!");
+console.log("Hydra Planimeter Part 25: Level 2 Repositioning Ready!");
