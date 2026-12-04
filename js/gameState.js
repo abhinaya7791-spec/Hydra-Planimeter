@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 25 - LEVEL 2 REPOSITIONING
+   PART 26 - GAME HUD ENHANCEMENT
 ========================================= */
 
 let gameState = "menu";
@@ -10,9 +10,141 @@ let gameScore = 0;
 let gameMoves = 0;
 let gameStartTime = 0;
 
+let gameElapsedSeconds = 0;
+let gameLastStartedAt = 0;
+
+// Format timer
+function formatGameTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+
+    return String(mins).padStart(2, "0") + ":" +
+           String(secs).padStart(2, "0");
+}
+
+// Get elapsed game time
+function getGameTime() {
+    if (gameState === "playing" && gameLastStartedAt > 0) {
+        return gameElapsedSeconds +
+            (Date.now() - gameLastStartedAt) / 1000;
+    }
+
+    return gameElapsedSeconds;
+}
+
+// Create HUD
+function createGameHUD() {
+    if (document.getElementById("gameStatsPanel")) {
+        return;
+    }
+
+    const canvas = document.getElementById("gameCanvas");
+
+    if (!canvas || !canvas.parentElement) {
+        return;
+    }
+
+    const panel = document.createElement("div");
+    panel.id = "gameStatsPanel";
+
+    panel.style.cssText = `
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-around;
+        align-items: center;
+        gap: 12px;
+        margin: 12px auto;
+        padding: 12px;
+        width: 95%;
+        box-sizing: border-box;
+        background: rgba(8, 28, 45, 0.95);
+        border: 1px solid #35d9c2;
+        border-radius: 10px;
+        color: #ffffff;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    `;
+
+    const stats = [
+        ["hudLevel", "LEVEL", "1"],
+        ["hudScore", "SCORE", "0"],
+        ["hudMoves", "MOVES", "0"],
+        ["hudTimer", "TIME", "00:00"],
+        ["hudStatus", "STATUS", "MENU"]
+    ];
+
+    stats.forEach(function(stat) {
+        const item = document.createElement("div");
+
+        item.style.cssText = `
+            min-width: 75px;
+            padding: 5px;
+        `;
+
+        const label = document.createElement("div");
+        label.textContent = stat[1];
+
+        label.style.cssText = `
+            color: #55f5d2;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        `;
+
+        const value = document.createElement("div");
+        value.id = stat[0];
+        value.textContent = stat[2];
+
+        value.style.cssText = `
+            font-size: 18px;
+            font-weight: bold;
+        `;
+
+        item.appendChild(label);
+        item.appendChild(value);
+        panel.appendChild(item);
+    });
+
+    canvas.insertAdjacentElement("afterend", panel);
+
+    console.log("Hydra Planimeter: HUD Created!");
+}
+
+// Update HUD
+function updateGameHUD() {
+    const level = document.getElementById("hudLevel");
+    const score = document.getElementById("hudScore");
+    const moves = document.getElementById("hudMoves");
+    const timer = document.getElementById("hudTimer");
+    const status = document.getElementById("hudStatus");
+
+    if (level) {
+        level.textContent = currentLevel;
+    }
+
+    if (score) {
+        score.textContent = gameScore;
+    }
+
+    if (moves) {
+        moves.textContent = gameMoves;
+    }
+
+    if (timer) {
+        timer.textContent = formatGameTime(getGameTime());
+    }
+
+    if (status) {
+        status.textContent = gameState.toUpperCase();
+    }
+}
+
+// Change Game State
 function changeGameState(newState) {
     gameState = newState;
     updateGameInterface();
+    updateGameHUD();
 }
 
 // Start Game
@@ -22,6 +154,7 @@ function startGame() {
         if (gameState === "menu") {
             currentLevel = 1;
             gameStartTime = Date.now();
+            gameElapsedSeconds = 0;
 
             if (typeof initializeLevelMap === "function") {
                 initializeLevelMap(currentLevel);
@@ -32,6 +165,7 @@ function startGame() {
             }
         }
 
+        gameLastStartedAt = Date.now();
         changeGameState("playing");
     }
 }
@@ -39,6 +173,11 @@ function startGame() {
 // Pause Game
 function pauseGame() {
     if (gameState === "playing") {
+        gameElapsedSeconds +=
+            (Date.now() - gameLastStartedAt) / 1000;
+
+        gameLastStartedAt = 0;
+
         changeGameState("paused");
     }
 }
@@ -51,50 +190,44 @@ function startLevelTwo() {
 
     currentLevel = 2;
     gameMoves = 0;
+    gameElapsedSeconds = 0;
 
-    // Reset wheel and movement
     if (typeof resetPlanimeter === "function") {
         resetPlanimeter();
     }
 
-    // Reset grid
     if (typeof resetGrid === "function") {
         resetGrid();
     }
 
-    // Clear old boundary
     if (typeof clearBoundaryTrace === "function") {
         clearBoundaryTrace();
     }
 
-    // Reset area validation
     if (typeof resetAreaValidation === "function") {
         resetAreaValidation();
     }
 
-    // Reset floodgates
     if (typeof resetFloodgates === "function") {
         resetFloodgates();
     }
 
-    // Load Level 2 map and starting position
     if (typeof initializeLevelMap === "function") {
         initializeLevelMap(2);
     }
 
-    // Reset displayed area
     const areaElement = document.getElementById("currentArea");
 
     if (areaElement) {
         areaElement.textContent = "0.00";
     }
 
-    // Start a fresh boundary trace
     if (typeof startBoundaryTrace === "function") {
         startBoundaryTrace();
     }
 
     gameStartTime = Date.now();
+    gameLastStartedAt = Date.now();
 
     changeGameState("playing");
 
@@ -106,7 +239,10 @@ function restartGame() {
     currentLevel = 1;
     gameScore = 0;
     gameMoves = 0;
+    gameElapsedSeconds = 0;
+
     gameStartTime = Date.now();
+    gameLastStartedAt = Date.now();
 
     if (typeof resetPlanimeter === "function") {
         resetPlanimeter();
@@ -190,6 +326,8 @@ function updateGameInterface() {
 
         message.textContent = messageText;
     }
+
+    updateGameHUD();
 }
 
 // Draw Game Overlay
@@ -238,6 +376,9 @@ function drawGameStateOverlay() {
 document.addEventListener("DOMContentLoaded", function() {
     const startButton = document.getElementById("startButton");
     const restartButton = document.getElementById("restartButton");
+    const canvas = document.getElementById("gameCanvas");
+
+    createGameHUD();
 
     if (startButton) {
         startButton.addEventListener("click", startGame);
@@ -249,6 +390,16 @@ document.addEventListener("DOMContentLoaded", function() {
 
     document.addEventListener("keydown", function(event) {
         const key = event.key.toLowerCase();
+
+        if (
+            gameState === "playing" &&
+            ["arrowup", "arrowdown", "arrowleft", "arrowright",
+             "w", "a", "s", "d"].includes(key) &&
+            !event.repeat
+        ) {
+            gameMoves++;
+            updateGameHUD();
+        }
 
         if (key === "p") {
             if (gameState === "playing") {
@@ -275,11 +426,36 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     });
 
+    if (canvas) {
+        canvas.addEventListener("pointerdown", function() {
+            if (gameState === "playing") {
+                gameMoves++;
+                updateGameHUD();
+            }
+        });
+    }
+
+    // Refresh HUD timer
+    setInterval(updateGameHUD, 250);
+
     updateGameInterface();
 });
 
 // Complete Level
 window.completeCurrentLevel = function() {
+    if (gameState === "playing" && gameLastStartedAt > 0) {
+        gameElapsedSeconds +=
+            (Date.now() - gameLastStartedAt) / 1000;
+
+        gameLastStartedAt = 0;
+    }
+
+    if (currentLevel === 1) {
+        gameScore += 100;
+    } else {
+        gameScore += 200;
+    }
+
     changeGameState("won");
 
     if (typeof stopBoundaryTrace === "function") {
@@ -289,6 +465,13 @@ window.completeCurrentLevel = function() {
 
 // Fail Level
 window.failCurrentLevel = function() {
+    if (gameState === "playing" && gameLastStartedAt > 0) {
+        gameElapsedSeconds +=
+            (Date.now() - gameLastStartedAt) / 1000;
+
+        gameLastStartedAt = 0;
+    }
+
     changeGameState("lost");
 
     if (typeof stopBoundaryTrace === "function") {
@@ -296,4 +479,4 @@ window.failCurrentLevel = function() {
     }
 };
 
-console.log("Hydra Planimeter Part 25: Level 2 Repositioning Ready!");
+console.log("Hydra Planimeter Part 26: Game HUD Ready!");
