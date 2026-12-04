@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 06 - AQUEDUCT BACKGROUND ENGINE
+   PART 07 - MAIN CANVAS ENGINE
 ========================================= */
 
 const canvas = document.getElementById("gameCanvas");
@@ -44,7 +44,7 @@ function drawBackground() {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-// Aqueduct stone pillars
+// Aqueduct pillars
 function drawAqueductPillars() {
     const pillars = [
         { x: 80, y: 65, width: 45, height: 95 },
@@ -57,12 +57,9 @@ function drawAqueductPillars() {
         { x: 790, y: 405, width: 45, height: 100 }
     ];
 
-    pillars.forEach(pillar => {
-        ctx.save();
-
+    pillars.forEach(p => {
         const stone = ctx.createLinearGradient(
-            pillar.x, pillar.y,
-            pillar.x + pillar.width, pillar.y
+            p.x, p.y, p.x + p.width, p.y
         );
 
         stone.addColorStop(0, "#294b59");
@@ -70,27 +67,15 @@ function drawAqueductPillars() {
         stone.addColorStop(1, "#203c4a");
 
         ctx.fillStyle = stone;
-        ctx.fillRect(
-            pillar.x,
-            pillar.y,
-            pillar.width,
-            pillar.height
-        );
+        ctx.fillRect(p.x, p.y, p.width, p.height);
 
         ctx.strokeStyle = "rgba(160,220,220,0.3)";
         ctx.lineWidth = 2;
-        ctx.strokeRect(
-            pillar.x,
-            pillar.y,
-            pillar.width,
-            pillar.height
-        );
-
-        ctx.restore();
+        ctx.strokeRect(p.x, p.y, p.width, p.height);
     });
 }
 
-// Main canal
+// Canal network
 function drawCanal() {
     ctx.save();
 
@@ -204,68 +189,7 @@ function drawNode(x, y, label) {
     ctx.restore();
 }
 
-// Planimeter wheel
-function drawPlanimeter() {
-    const x = 230;
-    const y = 270;
-
-    const pulse = Math.sin(animationFrame * 0.04) * 3;
-
-    ctx.save();
-
-    ctx.shadowColor = "#00fff0";
-    ctx.shadowBlur = 25;
-
-    ctx.beginPath();
-    ctx.arc(x, y, 29 + pulse, 0, Math.PI * 2);
-    ctx.strokeStyle = "#4cfff0";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-
-    ctx.beginPath();
-    ctx.arc(x, y, 19, 0, Math.PI * 2);
-    ctx.fillStyle = "#123f54";
-    ctx.fill();
-
-    ctx.strokeStyle = "#b3fff5";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(x, y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#53f9e9";
-    ctx.fill();
-
-    for (let i = 0; i < 8; i++) {
-        const angle = i * Math.PI / 4 + animationFrame * 0.01;
-
-        ctx.beginPath();
-        ctx.moveTo(
-            x + Math.cos(angle) * 21,
-            y + Math.sin(angle) * 21
-        );
-
-        ctx.lineTo(
-            x + Math.cos(angle) * 27,
-            y + Math.sin(angle) * 27
-        );
-
-        ctx.strokeStyle = "#8cfff5";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-    }
-
-    ctx.fillStyle = "#c7fff9";
-    ctx.font = "bold 12px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("PLANIMETER", x - 38, y + 48);
-
-    ctx.restore();
-}
-
-// Bumpers
+// Bumper walls
 function drawBumpers() {
     const bumpers = [
         [480, 230, 535, 190],
@@ -292,7 +216,7 @@ function drawBumpers() {
     });
 }
 
-// Particles
+// Water particles
 function drawParticles() {
     particles.forEach(p => {
         p.x += p.speed;
@@ -330,6 +254,8 @@ function drawDecorations() {
 function renderGame() {
     animationFrame++;
 
+    updatePlanimeter();
+
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
     drawBackground();
@@ -337,7 +263,6 @@ function renderGame() {
     drawCanal();
     drawWaterReflections();
 
-    // Grid system
     drawGridSystem();
     drawGridCoordinates();
 
@@ -346,7 +271,9 @@ function renderGame() {
     drawNode(510, 420, "NODE C");
 
     drawBumpers();
-    drawPlanimeter();
+
+    drawPlanimeterWheel(ctx);
+
     drawParticles();
     drawDecorations();
 
@@ -355,7 +282,7 @@ function renderGame() {
     requestAnimationFrame(renderGame);
 }
 
-// Initialize
+// Initialize game
 function initializeGame() {
     if (!canvas || !ctx) {
         console.error("Canvas initialization failed!");
@@ -365,7 +292,7 @@ function initializeGame() {
     renderGame();
 
     console.log("Hydra Planimeter Canvas Initialized!");
-    console.log("Part 06 Aqueduct Background Ready!");
+    console.log("Part 07 Wheel System Connected!");
 }
 
 initializeGame();
