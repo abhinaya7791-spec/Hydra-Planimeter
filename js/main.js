@@ -242,7 +242,11 @@ function renderGame(timestamp) {
     if (typeof drawAngledBumpers === "function") {
         drawAngledBumpers(ctx);
     }
-
+    
+    if (typeof drawFloodgates === "function") {
+    drawFloodgates(ctx);
+    }
+    
     if (typeof drawBoundaryArea === "function") {
         updateBoundaryArea();
         drawBoundaryArea(ctx);
