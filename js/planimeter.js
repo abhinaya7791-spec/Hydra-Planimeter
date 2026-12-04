@@ -1,25 +1,25 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 10 - SMOOTH WHEEL MOVEMENT
+   PART 14 - PLANIMETER REBOUND MOVEMENT
 ========================================= */
 
 const PLANIMETER = {
     x: 230,
     y: 270,
+
     radius: 19,
     rotation: 0,
     pulse: 0,
 
     speed: 180,
+    velocityX: 0,
+    velocityY: 0,
+
     minX: 30,
     maxX: 870,
     minY: 30,
-    maxY: 520,
-
-    velocityX: 0,
-    velocityY: 0,
-    friction: 12
+    maxY: 520
 };
 
 const PLANIMETER_KEYS = {
@@ -31,287 +31,289 @@ const PLANIMETER_KEYS = {
 
 const PLANIMETER_MOUSE = {
     dragging: false,
-    pointerId: null
+    pointerId: null,
+    lastX: 0,
+    lastY: 0
 };
 
-let planimeterLastTime = 0;
-
-/* =========================================
-   KEYBOARD CONTROLS
-========================================= */
-
-function handlePlanimeterKeyDown(event) {
-    const key = event.key.toLowerCase();
-
-    if (key === "arrowup" || key === "w") {
-        PLANIMETER_KEYS.up = true;
-        event.preventDefault();
-    }
-
-    if (key === "arrowdown" || key === "s") {
-        PLANIMETER_KEYS.down = true;
-        event.preventDefault();
-    }
-
-    if (key === "arrowleft" || key === "a") {
-        PLANIMETER_KEYS.left = true;
-        event.preventDefault();
-    }
-
-    if (key === "arrowright" || key === "d") {
-        PLANIMETER_KEYS.right = true;
-        event.preventDefault();
-    }
-}
-
-function handlePlanimeterKeyUp(event) {
-    const key = event.key.toLowerCase();
-
-    if (key === "arrowup" || key === "w") PLANIMETER_KEYS.up = false;
-    if (key === "arrowdown" || key === "s") PLANIMETER_KEYS.down = false;
-    if (key === "arrowleft" || key === "a") PLANIMETER_KEYS.left = false;
-    if (key === "arrowright" || key === "d") PLANIMETER_KEYS.right = false;
-}
-
-function clearPlanimeterKeys() {
-    PLANIMETER_KEYS.up = false;
-    PLANIMETER_KEYS.down = false;
-    PLANIMETER_KEYS.left = false;
-    PLANIMETER_KEYS.right = false;
-
-    PLANIMETER.velocityX = 0;
-    PLANIMETER.velocityY = 0;
-}
-
+// Keyboard controls
 function initializePlanimeterControls() {
-    document.addEventListener("keydown", handlePlanimeterKeyDown);
-    document.addEventListener("keyup", handlePlanimeterKeyUp);
+    window.addEventListener("keydown", function(event) {
+        const key = event.key.toLowerCase();
+
+        if (
+            ["arrowup", "arrowdown", "arrowleft", "arrowright",
+             "w", "a", "s", "d"].includes(key)
+        ) {
+            event.preventDefault();
+        }
+
+        if (key === "arrowup" || key === "w") {
+            PLANIMETER_KEYS.up = true;
+        }
+
+        if (key === "arrowdown" || key === "s") {
+            PLANIMETER_KEYS.down = true;
+        }
+
+        if (key === "arrowleft" || key === "a") {
+            PLANIMETER_KEYS.left = true;
+        }
+
+        if (key === "arrowright" || key === "d") {
+            PLANIMETER_KEYS.right = true;
+        }
+    });
+
+    window.addEventListener("keyup", function(event) {
+        const key = event.key.toLowerCase();
+
+        if (key === "arrowup" || key === "w") {
+            PLANIMETER_KEYS.up = false;
+        }
+
+        if (key === "arrowdown" || key === "s") {
+            PLANIMETER_KEYS.down = false;
+        }
+
+        if (key === "arrowleft" || key === "a") {
+            PLANIMETER_KEYS.left = false;
+        }
+
+        if (key === "arrowright" || key === "d") {
+            PLANIMETER_KEYS.right = false;
+        }
+    });
 
     window.addEventListener("blur", clearPlanimeterKeys);
-
-    document.addEventListener("visibilitychange", function () {
-        if (document.hidden) clearPlanimeterKeys();
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden) {
+            clearPlanimeterKeys();
+        }
     });
 }
 
-/* =========================================
-   MOUSE CONTROLS
-========================================= */
+function clearPlanimeterKeys() {
+    Object.keys(PLANIMETER_KEYS).forEach(key => {
+        PLANIMETER_KEYS[key] = false;
+    });
+}
 
+// Convert pointer coordinates to canvas coordinates
+function getCanvasPointerPosition(event, canvas) {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+        x: (event.clientX - rect.left) *
+            (canvas.width / rect.width),
+
+        y: (event.clientY - rect.top) *
+            (canvas.height / rect.height)
+    };
+}
+
+// Mouse controls
 function initializeMouseControls() {
-    const canvasElement = document.getElementById("gameCanvas");
+    const canvas = document.getElementById("gameCanvas");
 
-    if (!canvasElement) {
-        console.error("Game canvas not found!");
-        return;
-    }
+    if (!canvas) return;
 
-    canvasElement.addEventListener("pointerdown", function (event) {
-        if (gameState !== "playing") return;
+    canvas.addEventListener("pointerdown", function(event) {
+        if (typeof gameState !== "undefined" &&
+            gameState !== "playing") return;
 
-        const rect = canvasElement.getBoundingClientRect();
+        const pointer = getCanvasPointerPosition(event, canvas);
 
-        const mouseX =
-            (event.clientX - rect.left) * canvasElement.width / rect.width;
+        const dx = pointer.x - PLANIMETER.x;
+        const dy = pointer.y - PLANIMETER.y;
 
-        const mouseY =
-            (event.clientY - rect.top) * canvasElement.height / rect.height;
-
-        const distance = Math.hypot(
-            mouseX - PLANIMETER.x,
-            mouseY - PLANIMETER.y
-        );
+        const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance <= PLANIMETER.radius + 12) {
             PLANIMETER_MOUSE.dragging = true;
             PLANIMETER_MOUSE.pointerId = event.pointerId;
 
-            clearPlanimeterKeys();
+            PLANIMETER_MOUSE.lastX = PLANIMETER.x;
+            PLANIMETER_MOUSE.lastY = PLANIMETER.y;
 
-            canvasElement.setPointerCapture(event.pointerId);
-            event.preventDefault();
+            clearPlanimeterKeys();
+            canvas.setPointerCapture(event.pointerId);
         }
     });
 
-    canvasElement.addEventListener("pointermove", function (event) {
+    canvas.addEventListener("pointermove", function(event) {
         if (!PLANIMETER_MOUSE.dragging) return;
+
         if (event.pointerId !== PLANIMETER_MOUSE.pointerId) return;
-        if (gameState !== "playing") return;
 
-        const rect = canvasElement.getBoundingClientRect();
+        const pointer = getCanvasPointerPosition(event, canvas);
 
-        PLANIMETER.x =
-            (event.clientX - rect.left) * canvasElement.width / rect.width;
+        const previousX = PLANIMETER.x;
+        const previousY = PLANIMETER.y;
 
-        PLANIMETER.y =
-            (event.clientY - rect.top) * canvasElement.height / rect.height;
+        PLANIMETER.x = pointer.x;
+        PLANIMETER.y = pointer.y;
 
-        PLANIMETER.velocityX = 0;
-        PLANIMETER.velocityY = 0;
+        PLANIMETER.velocityX =
+            (PLANIMETER.x - previousX) * 8;
+
+        PLANIMETER.velocityY =
+            (PLANIMETER.y - previousY) * 8;
 
         clampPlanimeterPosition();
 
-        event.preventDefault();
+        if (typeof resolveBumperRebounds === "function") {
+            resolveBumperRebounds(PLANIMETER);
+        }
     });
 
     function stopDragging(event) {
-        if (event.pointerId !== PLANIMETER_MOUSE.pointerId) return;
+        if (
+            PLANIMETER_MOUSE.pointerId !== null &&
+            event.pointerId !== PLANIMETER_MOUSE.pointerId
+        ) return;
 
         PLANIMETER_MOUSE.dragging = false;
         PLANIMETER_MOUSE.pointerId = null;
+
+        PLANIMETER.velocityX = 0;
+        PLANIMETER.velocityY = 0;
     }
 
-    canvasElement.addEventListener("pointerup", stopDragging);
-    canvasElement.addEventListener("pointercancel", stopDragging);
-
-    canvasElement.addEventListener("lostpointercapture", function () {
-        PLANIMETER_MOUSE.dragging = false;
-        PLANIMETER_MOUSE.pointerId = null;
-    });
+    canvas.addEventListener("pointerup", stopDragging);
+    canvas.addEventListener("pointercancel", stopDragging);
+    canvas.addEventListener("lostpointercapture", stopDragging);
 }
 
-/* =========================================
-   SMOOTH MOVEMENT
-========================================= */
-
+// Keyboard movement and bumper rebound
 function updatePlanimeterMovement(deltaTime = 1 / 60) {
-    if (gameState !== "playing") {
-        clearPlanimeterKeys();
-        return;
-    }
+    if (
+        typeof gameState !== "undefined" &&
+        gameState !== "playing"
+    ) return;
 
     if (PLANIMETER_MOUSE.dragging) return;
 
-    const dt = Math.min(deltaTime, 0.05);
+    let directionX = 0;
+    let directionY = 0;
 
-    let inputX = 0;
-    let inputY = 0;
+    if (PLANIMETER_KEYS.left) directionX--;
+    if (PLANIMETER_KEYS.right) directionX++;
+    if (PLANIMETER_KEYS.up) directionY--;
+    if (PLANIMETER_KEYS.down) directionY++;
 
-    if (PLANIMETER_KEYS.left) inputX--;
-    if (PLANIMETER_KEYS.right) inputX++;
-    if (PLANIMETER_KEYS.up) inputY--;
-    if (PLANIMETER_KEYS.down) inputY++;
+    const magnitude = Math.sqrt(
+        directionX * directionX +
+        directionY * directionY
+    );
 
-    if (inputX !== 0 && inputY !== 0) {
-        inputX *= Math.SQRT1_2;
-        inputY *= Math.SQRT1_2;
+    if (magnitude > 0) {
+        directionX /= magnitude;
+        directionY /= magnitude;
+
+        PLANIMETER.velocityX = directionX * PLANIMETER.speed;
+        PLANIMETER.velocityY = directionY * PLANIMETER.speed;
+    } else {
+        PLANIMETER.velocityX *= Math.pow(0.08, deltaTime);
+        PLANIMETER.velocityY *= Math.pow(0.08, deltaTime);
     }
 
-    PLANIMETER.velocityX = inputX * PLANIMETER.speed;
-    PLANIMETER.velocityY = inputY * PLANIMETER.speed;
-
-    PLANIMETER.x += PLANIMETER.velocityX * dt;
-    PLANIMETER.y += PLANIMETER.velocityY * dt;
+    PLANIMETER.x += PLANIMETER.velocityX * deltaTime;
+    PLANIMETER.y += PLANIMETER.velocityY * deltaTime;
 
     clampPlanimeterPosition();
+
+    // Apply indirect rebound
+    if (typeof resolveBumperRebounds === "function") {
+        resolveBumperRebounds(PLANIMETER);
+    }
 }
 
-/* =========================================
-   WHEEL ANIMATION
-========================================= */
-
+// Wheel animation
 function updatePlanimeter(deltaTime = 1 / 60) {
-    const dt = Math.min(deltaTime, 0.05);
-
-    PLANIMETER.rotation += 1.5 * dt;
-    PLANIMETER.pulse += 2.4 * dt;
+    PLANIMETER.rotation += deltaTime * 2.5;
+    PLANIMETER.pulse += deltaTime * 3;
 }
 
-/* =========================================
-   DRAW WHEEL
-========================================= */
-
+// Draw planimeter wheel
 function drawPlanimeterWheel(ctx) {
-    const pulseSize = Math.sin(PLANIMETER.pulse) * 3;
-
     ctx.save();
 
-    ctx.shadowColor = "#42f5d7";
-    ctx.shadowBlur = 18;
+    ctx.translate(PLANIMETER.x, PLANIMETER.y);
+    ctx.rotate(PLANIMETER.rotation);
 
     ctx.beginPath();
     ctx.arc(
-        PLANIMETER.x,
-        PLANIMETER.y,
-        PLANIMETER.radius + pulseSize,
+        0,
+        0,
+        PLANIMETER.radius,
         0,
         Math.PI * 2
     );
 
-    ctx.fillStyle = "#173f50";
+    ctx.fillStyle = "#18e0c2";
+    ctx.shadowColor = "#18e0c2";
+    ctx.shadowBlur = 18;
     ctx.fill();
 
     ctx.shadowBlur = 0;
 
     ctx.beginPath();
     ctx.arc(
-        PLANIMETER.x,
-        PLANIMETER.y,
-        PLANIMETER.radius,
+        0,
+        0,
+        PLANIMETER.radius - 6,
         0,
         Math.PI * 2
     );
 
-    ctx.strokeStyle = "#55f5d2";
+    ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.save();
-    ctx.translate(PLANIMETER.x, PLANIMETER.y);
-    ctx.rotate(PLANIMETER.rotation);
+    ctx.beginPath();
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(10, 0);
+    ctx.moveTo(0, -10);
+    ctx.lineTo(0, 10);
 
-    for (let i = 0; i < 8; i++) {
-        ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-        ctx.beginPath();
-        ctx.moveTo(0, -5);
-        ctx.lineTo(0, -15);
+    ctx.restore();
+}
 
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2;
-        ctx.stroke();
+// Keep wheel inside canvas boundaries
+function clampPlanimeterPosition() {
+    if (PLANIMETER.x < PLANIMETER.minX) {
+        PLANIMETER.x = PLANIMETER.minX;
+        PLANIMETER.velocityX = 0;
     }
 
-    ctx.restore();
+    if (PLANIMETER.x > PLANIMETER.maxX) {
+        PLANIMETER.x = PLANIMETER.maxX;
+        PLANIMETER.velocityX = 0;
+    }
 
-    ctx.beginPath();
-    ctx.arc(
-        PLANIMETER.x,
-        PLANIMETER.y,
-        5,
-        0,
-        Math.PI * 2
-    );
+    if (PLANIMETER.y < PLANIMETER.minY) {
+        PLANIMETER.y = PLANIMETER.minY;
+        PLANIMETER.velocityY = 0;
+    }
 
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-
-    ctx.restore();
+    if (PLANIMETER.y > PLANIMETER.maxY) {
+        PLANIMETER.y = PLANIMETER.maxY;
+        PLANIMETER.velocityY = 0;
+    }
 }
 
-/* =========================================
-   BOUNDARY
-========================================= */
-
-function clampPlanimeterPosition() {
-    PLANIMETER.x = Math.max(
-        PLANIMETER.minX,
-        Math.min(PLANIMETER.maxX, PLANIMETER.x)
-    );
-
-    PLANIMETER.y = Math.max(
-        PLANIMETER.minY,
-        Math.min(PLANIMETER.maxY, PLANIMETER.y)
-    );
-}
-
-/* =========================================
-   RESET
-========================================= */
-
+// Reset wheel
 function resetPlanimeter() {
     PLANIMETER.x = 230;
     PLANIMETER.y = 270;
+
+    PLANIMETER.velocityX = 0;
+    PLANIMETER.velocityY = 0;
 
     PLANIMETER.rotation = 0;
     PLANIMETER.pulse = 0;
@@ -322,16 +324,11 @@ function resetPlanimeter() {
     PLANIMETER_MOUSE.pointerId = null;
 }
 
-/* =========================================
-   INITIALIZATION
-========================================= */
-
+// Initialize controls
 initializePlanimeterControls();
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initializeMouseControls);
-} else {
+document.addEventListener("DOMContentLoaded", function() {
     initializeMouseControls();
-}
+});
 
-console.log("Hydra Planimeter Part 10 Ready!");
+console.log("Hydra Planimeter Part 14 Ready!");

@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 13 - ANGLED BUMPER SYSTEM
+   PART 14 - INDIRECT REBOUND SYSTEM
 ========================================= */
 
 const BUMPERS = [
@@ -31,117 +31,150 @@ const BUMPERS = [
     }
 ];
 
-/* =========================================
-   DRAW BUMPERS
-========================================= */
-
+// Draw angled bumpers
 function drawAngledBumpers(ctx) {
-    BUMPERS.forEach(function (bumper) {
+    BUMPERS.forEach(bumper => {
         ctx.save();
 
-        ctx.lineCap = "round";
-        ctx.lineWidth = bumper.thickness + 5;
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
-
         ctx.beginPath();
-        ctx.moveTo(bumper.x1 + 3, bumper.y1 + 4);
-        ctx.lineTo(bumper.x2 + 3, bumper.y2 + 4);
-        ctx.stroke();
-
-        ctx.shadowColor = "#ffad42";
-        ctx.shadowBlur = 12;
+        ctx.moveTo(bumper.x1, bumper.y1);
+        ctx.lineTo(bumper.x2, bumper.y2);
 
         ctx.lineWidth = bumper.thickness;
-        ctx.strokeStyle = "#c77b32";
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#ff9f43";
 
-        ctx.beginPath();
-        ctx.moveTo(bumper.x1, bumper.y1);
-        ctx.lineTo(bumper.x2, bumper.y2);
+        ctx.shadowColor = "#ff7b00";
+        ctx.shadowBlur = 15;
+
         ctx.stroke();
-
-        ctx.shadowBlur = 0;
-
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "#ffe0a3";
-
-        ctx.beginPath();
-        ctx.moveTo(bumper.x1, bumper.y1);
-        ctx.lineTo(bumper.x2, bumper.y2);
-        ctx.stroke();
-
         ctx.restore();
     });
 }
 
-/* =========================================
-   POINT TO SEGMENT DISTANCE
-========================================= */
-
-function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
-    const dx = x2 - x1;
-    const dy = y2 - y1;
+// Find closest point on a line segment
+function getClosestPointOnSegment(px, py, bumper) {
+    const dx = bumper.x2 - bumper.x1;
+    const dy = bumper.y2 - bumper.y1;
 
     const lengthSquared = dx * dx + dy * dy;
 
     if (lengthSquared === 0) {
-        return Math.hypot(px - x1, py - y1);
+        return {
+            x: bumper.x1,
+            y: bumper.y1
+        };
     }
 
-    let t = (
-        (px - x1) * dx +
-        (py - y1) * dy
-    ) / lengthSquared;
+    let t =
+        ((px - bumper.x1) * dx +
+        (py - bumper.y1) * dy) / lengthSquared;
 
     t = Math.max(0, Math.min(1, t));
 
-    const closestX = x1 + t * dx;
-    const closestY = y1 + t * dy;
-
-    return Math.hypot(
-        px - closestX,
-        py - closestY
-    );
+    return {
+        x: bumper.x1 + t * dx,
+        y: bumper.y1 + t * dy
+    };
 }
 
-/* =========================================
-   BUMPER COLLISION DETECTION
-========================================= */
-
+// Check wheel collision with bumper
 function checkBumperCollision(wheel, bumper) {
-    const distance = pointToSegmentDistance(
+    const closest = getClosestPointOnSegment(
         wheel.x,
         wheel.y,
-        bumper.x1,
-        bumper.y1,
-        bumper.x2,
-        bumper.y2
+        bumper
     );
 
-    return distance <= wheel.radius + bumper.thickness / 2;
+    const dx = wheel.x - closest.x;
+    const dy = wheel.y - closest.y;
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    const collisionDistance =
+        wheel.radius + bumper.thickness / 2;
+
+    return distance < collisionDistance;
 }
 
-/* =========================================
-   CHECK ALL BUMPERS
-========================================= */
+// Resolve collision and reflect wheel velocity
+function resolveBumperRebounds(wheel) {
+    if (!wheel || !BUMPERS) return;
 
+    BUMPERS.forEach(bumper => {
+        const closest = getClosestPointOnSegment(
+            wheel.x,
+            wheel.y,
+            bumper
+        );
+
+        let dx = wheel.x - closest.x;
+        let dy = wheel.y - closest.y;
+
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        const minDistance =
+            wheel.radius + bumper.thickness / 2;
+
+        if (distance >= minDistance) return;
+
+        // Calculate collision normal
+        let normalX;
+        let normalY;
+
+        if (distance > 0.001) {
+            normalX = dx / distance;
+            normalY = dy / distance;
+        } else {
+            const lineX = bumper.x2 - bumper.x1;
+            const lineY = bumper.y2 - bumper.y1;
+            const lineLength = Math.sqrt(
+                lineX * lineX + lineY * lineY
+            ) || 1;
+
+            normalX = -lineY / lineLength;
+            normalY = lineX / lineLength;
+        }
+
+        // Move wheel outside the bumper
+        const overlap = minDistance - distance + 0.5;
+
+        wheel.x += normalX * overlap;
+        wheel.y += normalY * overlap;
+
+        // Reflect velocity when moving into bumper
+        const velocityX = wheel.velocityX || 0;
+        const velocityY = wheel.velocityY || 0;
+
+        const dotProduct =
+            velocityX * normalX +
+            velocityY * normalY;
+
+        if (dotProduct < 0) {
+            const bounceStrength = 1.35;
+
+            wheel.velocityX =
+                (velocityX -
+                2 * dotProduct * normalX) *
+                bounceStrength;
+
+            wheel.velocityY =
+                (velocityY -
+                2 * dotProduct * normalY) *
+                bounceStrength;
+        }
+    });
+}
+
+// Check all bumper collisions
 function checkAllBumperCollisions() {
     if (typeof PLANIMETER === "undefined") {
         return [];
     }
 
-    const wheel = {
-        x: PLANIMETER.x,
-        y: PLANIMETER.y,
-        radius: PLANIMETER.radius
-    };
-
-    return BUMPERS.filter(function (bumper) {
-        return checkBumperCollision(wheel, bumper);
-    });
+    return BUMPERS.filter(bumper =>
+        checkBumperCollision(PLANIMETER, bumper)
+    );
 }
 
-/* =========================================
-   INITIALIZATION
-========================================= */
-
-console.log("Hydra Planimeter Part 13 Ready!");
+console.log("Hydra Planimeter Part 14: Rebound System Ready!");
