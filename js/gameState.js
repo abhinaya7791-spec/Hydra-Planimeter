@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 26 - GAME HUD ENHANCEMENT
+   PART 27 - WIN / LOSE SCREENS
 ========================================= */
 
 let gameState = "menu";
@@ -119,17 +119,9 @@ function updateGameHUD() {
     const timer = document.getElementById("hudTimer");
     const status = document.getElementById("hudStatus");
 
-    if (level) {
-        level.textContent = currentLevel;
-    }
-
-    if (score) {
-        score.textContent = gameScore;
-    }
-
-    if (moves) {
-        moves.textContent = gameMoves;
-    }
+    if (level) level.textContent = currentLevel;
+    if (score) score.textContent = gameScore;
+    if (moves) moves.textContent = gameMoves;
 
     if (timer) {
         timer.textContent = formatGameTime(getGameTime());
@@ -321,7 +313,7 @@ function updateGameInterface() {
                 ? "Level 1 Complete! Press N for Level 2"
                 : "Level 2 Completed!";
         } else if (gameState === "lost") {
-            messageText = "Game Over!";
+            messageText = "Game Over! Press R to restart.";
         }
 
         message.textContent = messageText;
@@ -330,44 +322,140 @@ function updateGameInterface() {
     updateGameHUD();
 }
 
-// Draw Game Overlay
+// Draw Result Screen
 function drawGameStateOverlay() {
-    if (gameState === "playing") return;
+    if (gameState === "playing") {
+        return;
+    }
+
+    // Level 1 has its own special win screen
+    if (
+        gameState === "won" &&
+        currentLevel === 1 &&
+        typeof drawLevel1WinScreen === "function"
+    ) {
+        return;
+    }
 
     ctx.save();
 
-    ctx.fillStyle = "rgba(3, 12, 25, 0.72)";
+    ctx.fillStyle = "rgba(2, 10, 22, 0.88)";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const centerX = WIDTH / 2;
+    const centerY = HEIGHT / 2;
+
+    const isWon = gameState === "won";
+    const isLost = gameState === "lost";
+
+    // Result panel
+    const panelWidth = 460;
+    const panelHeight = 300;
+    const panelX = centerX - panelWidth / 2;
+    const panelY = centerY - panelHeight / 2;
+
+    ctx.fillStyle = "rgba(8, 28, 45, 0.98)";
+    ctx.strokeStyle = isLost ? "#ff667a" : "#55f5d2";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.roundRect(
+        panelX,
+        panelY,
+        panelWidth,
+        panelHeight,
+        18
+    );
+
+    ctx.fill();
+    ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    // Title
     let title = "HYDRA PLANIMETER";
     let subtitle = "Press START GAME to begin";
+    let titleColor = "#55f5d2";
 
     if (gameState === "paused") {
         title = "GAME PAUSED";
         subtitle = "Press P or Resume Game";
-    } else if (gameState === "won") {
-        title = currentLevel === 1
-            ? "LEVEL 1 COMPLETED!"
-            : "LEVEL 2 COMPLETED!";
-
-        subtitle = currentLevel === 1
-            ? "Press N to enter Level 2"
-            : "Press R to play again";
-    } else if (gameState === "lost") {
-        title = "GAME OVER";
-        subtitle = "Press Restart to try again";
+        titleColor = "#ffd166";
     }
 
-    ctx.fillStyle = "#55f5d2";
-    ctx.font = "bold 36px Arial";
-    ctx.fillText(title, WIDTH / 2, HEIGHT / 2 - 25);
+    if (isWon) {
+        title = "LEVEL 2 COMPLETED!";
+        subtitle = "Excellent work! You cleared the challenge.";
+        titleColor = "#55f5d2";
+    }
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "17px Arial";
-    ctx.fillText(subtitle, WIDTH / 2, HEIGHT / 2 + 25);
+    if (isLost) {
+        title = "GAME OVER";
+        subtitle = "The challenge has ended.";
+        titleColor = "#ff667a";
+    }
+
+    ctx.fillStyle = titleColor;
+    ctx.font = "bold 30px Arial";
+    ctx.fillText(title, centerX, panelY + 48);
+
+    ctx.fillStyle = "#b8d5e5";
+    ctx.font = "15px Arial";
+    ctx.fillText(subtitle, centerX, panelY + 88);
+
+    if (isWon || isLost) {
+        ctx.strokeStyle = "rgba(85, 245, 210, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(panelX + 35, panelY + 115);
+        ctx.lineTo(panelX + panelWidth - 35, panelY + 115);
+        ctx.stroke();
+
+        const resultRows = [
+            ["LEVEL", currentLevel],
+            ["FINAL SCORE", gameScore],
+            ["TOTAL MOVES", gameMoves],
+            ["TIME", formatGameTime(getGameTime())]
+        ];
+
+        resultRows.forEach((item, index) => {
+            const y = panelY + 145 + index * 29;
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#8aa9bb";
+            ctx.font = "13px Arial";
+            ctx.fillText(item[0], panelX + 65, y);
+
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 15px Arial";
+            ctx.fillText(String(item[1]), panelX + panelWidth - 65, y);
+        });
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#55f5d2";
+        ctx.font = "bold 14px Arial";
+
+        const actionText = isWon
+            ? "Press R to play again"
+            : "Press R to restart";
+
+        ctx.fillText(
+            actionText,
+            centerX,
+            panelY + panelHeight - 20
+        );
+    }
+
+    if (gameState === "paused") {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "16px Arial";
+        ctx.fillText(
+            "Press P to resume your game",
+            centerX,
+            panelY + 165
+        );
+    }
 
     ctx.restore();
 }
@@ -435,7 +523,6 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // Refresh HUD timer
     setInterval(updateGameHUD, 250);
 
     updateGameInterface();
@@ -443,7 +530,11 @@ document.addEventListener("DOMContentLoaded", function() {
 
 // Complete Level
 window.completeCurrentLevel = function() {
-    if (gameState === "playing" && gameLastStartedAt > 0) {
+    if (gameState !== "playing") {
+        return;
+    }
+
+    if (gameLastStartedAt > 0) {
         gameElapsedSeconds +=
             (Date.now() - gameLastStartedAt) / 1000;
 
@@ -461,11 +552,17 @@ window.completeCurrentLevel = function() {
     if (typeof stopBoundaryTrace === "function") {
         stopBoundaryTrace();
     }
+
+    console.log("Hydra Planimeter: Level Completed!");
 };
 
 // Fail Level
 window.failCurrentLevel = function() {
-    if (gameState === "playing" && gameLastStartedAt > 0) {
+    if (gameState !== "playing") {
+        return;
+    }
+
+    if (gameLastStartedAt > 0) {
         gameElapsedSeconds +=
             (Date.now() - gameLastStartedAt) / 1000;
 
@@ -477,6 +574,8 @@ window.failCurrentLevel = function() {
     if (typeof stopBoundaryTrace === "function") {
         stopBoundaryTrace();
     }
+
+    console.log("Hydra Planimeter: Game Over!");
 };
 
-console.log("Hydra Planimeter Part 26: Game HUD Ready!");
+console.log("Hydra Planimeter Part 27: Win / Lose Screens Ready!");
