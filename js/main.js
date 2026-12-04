@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 07 - MAIN CANVAS ENGINE
+   PART 08 - MAIN CANVAS ENGINE
 ========================================= */
 
 const canvas = document.getElementById("gameCanvas");
@@ -23,7 +23,9 @@ const particles = Array.from({ length: 65 }, () => ({
 
 // Background
 function drawBackground() {
-    const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    const gradient = ctx.createLinearGradient(
+        0, 0, WIDTH, HEIGHT
+    );
 
     gradient.addColorStop(0, "#061b30");
     gradient.addColorStop(0.5, "#0a354b");
@@ -59,7 +61,8 @@ function drawAqueductPillars() {
 
     pillars.forEach(p => {
         const stone = ctx.createLinearGradient(
-            p.x, p.y, p.x + p.width, p.y
+            p.x, p.y,
+            p.x + p.width, p.y
         );
 
         stone.addColorStop(0, "#294b59");
@@ -75,7 +78,7 @@ function drawAqueductPillars() {
     });
 }
 
-// Canal network
+// Main canal
 function drawCanal() {
     ctx.save();
 
@@ -121,6 +124,7 @@ function drawCanal() {
     drawBranchCanal();
 }
 
+// Branch canal
 function drawBranchCanal() {
     ctx.save();
 
@@ -254,7 +258,9 @@ function drawDecorations() {
 function renderGame() {
     animationFrame++;
 
+    // Update wheel animation and movement
     updatePlanimeter();
+    updatePlanimeterMovement();
 
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
@@ -263,6 +269,7 @@ function renderGame() {
     drawCanal();
     drawWaterReflections();
 
+    // Grid system
     drawGridSystem();
     drawGridCoordinates();
 
@@ -272,11 +279,13 @@ function renderGame() {
 
     drawBumpers();
 
+    // Planimeter wheel
     drawPlanimeterWheel(ctx);
 
     drawParticles();
     drawDecorations();
 
+    // Game state overlay
     drawGameStateOverlay();
 
     requestAnimationFrame(renderGame);
@@ -292,7 +301,7 @@ function initializeGame() {
     renderGame();
 
     console.log("Hydra Planimeter Canvas Initialized!");
-    console.log("Part 07 Wheel System Connected!");
+    console.log("Part 08 Keyboard Controls Connected!");
 }
 
 initializeGame();

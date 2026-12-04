@@ -1,7 +1,7 @@
 
 /* =========================================
    HYDRA PLANIMETER
-   PART 07 - PLANIMETER WHEEL SYSTEM
+   PART 08 - PLANIMETER & KEYBOARD CONTROLS
 ========================================= */
 
 const PLANIMETER = {
@@ -17,7 +17,131 @@ const PLANIMETER = {
     maxY: 520
 };
 
-// Update wheel animation
+// Keyboard state
+const PLANIMETER_KEYS = {
+    up: false,
+    down: false,
+    left: false,
+    right: false
+};
+
+// Read keyboard input
+function handlePlanimeterKeyDown(event) {
+    const key = event.key.toLowerCase();
+
+    const movementKeys = [
+        "arrowup", "arrowdown",
+        "arrowleft", "arrowright",
+        "w", "a", "s", "d"
+    ];
+
+    if (movementKeys.includes(key)) {
+        event.preventDefault();
+    }
+
+    if (key === "arrowup" || key === "w") {
+        PLANIMETER_KEYS.up = true;
+    }
+
+    if (key === "arrowdown" || key === "s") {
+        PLANIMETER_KEYS.down = true;
+    }
+
+    if (key === "arrowleft" || key === "a") {
+        PLANIMETER_KEYS.left = true;
+    }
+
+    if (key === "arrowright" || key === "d") {
+        PLANIMETER_KEYS.right = true;
+    }
+}
+
+// Release keyboard keys
+function handlePlanimeterKeyUp(event) {
+    const key = event.key.toLowerCase();
+
+    if (key === "arrowup" || key === "w") {
+        PLANIMETER_KEYS.up = false;
+    }
+
+    if (key === "arrowdown" || key === "s") {
+        PLANIMETER_KEYS.down = false;
+    }
+
+    if (key === "arrowleft" || key === "a") {
+        PLANIMETER_KEYS.left = false;
+    }
+
+    if (key === "arrowright" || key === "d") {
+        PLANIMETER_KEYS.right = false;
+    }
+}
+
+// Clear keys when window loses focus
+function clearPlanimeterKeys() {
+    PLANIMETER_KEYS.up = false;
+    PLANIMETER_KEYS.down = false;
+    PLANIMETER_KEYS.left = false;
+    PLANIMETER_KEYS.right = false;
+}
+
+// Initialize keyboard listeners
+function initializePlanimeterControls() {
+    window.addEventListener(
+        "keydown",
+        handlePlanimeterKeyDown
+    );
+
+    window.addEventListener(
+        "keyup",
+        handlePlanimeterKeyUp
+    );
+
+    window.addEventListener(
+        "blur",
+        clearPlanimeterKeys
+    );
+
+    document.addEventListener(
+        "visibilitychange",
+        () => {
+            if (document.hidden) {
+                clearPlanimeterKeys();
+            }
+        }
+    );
+
+    console.log("Planimeter Keyboard Controls Ready!");
+}
+
+// Move wheel
+function updatePlanimeterMovement() {
+    if (typeof gameState !== "undefined" &&
+        gameState !== "playing") {
+        return;
+    }
+
+    let moveX = 0;
+    let moveY = 0;
+
+    if (PLANIMETER_KEYS.left) moveX -= 1;
+    if (PLANIMETER_KEYS.right) moveX += 1;
+    if (PLANIMETER_KEYS.up) moveY -= 1;
+    if (PLANIMETER_KEYS.down) moveY += 1;
+
+    // Normalize diagonal movement
+    if (moveX !== 0 && moveY !== 0) {
+        moveX *= Math.SQRT1_2;
+        moveY *= Math.SQRT1_2;
+    }
+
+    PLANIMETER.x += moveX * PLANIMETER.speed;
+    PLANIMETER.y += moveY * PLANIMETER.speed;
+
+    clampPlanimeterPosition();
+}
+
+// Wheel animation
 function updatePlanimeter() {
     PLANIMETER.rotation += 0.025;
     PLANIMETER.pulse += 0.04;
@@ -27,7 +151,7 @@ function updatePlanimeter() {
     }
 }
 
-// Draw planimeter wheel
+// Draw wheel
 function drawPlanimeterWheel(ctx) {
     const x = PLANIMETER.x;
     const y = PLANIMETER.y;
@@ -95,14 +219,6 @@ function drawPlanimeterWheel(ctx) {
     ctx.restore();
 }
 
-// Reset wheel
-function resetPlanimeter() {
-    PLANIMETER.x = 230;
-    PLANIMETER.y = 270;
-    PLANIMETER.rotation = 0;
-    PLANIMETER.pulse = 0;
-}
-
 // Keep wheel inside canvas
 function clampPlanimeterPosition() {
     PLANIMETER.x = Math.max(
@@ -116,4 +232,16 @@ function clampPlanimeterPosition() {
     );
 }
 
-console.log("Hydra Planimeter Wheel System Ready!");
+// Reset wheel
+function resetPlanimeter() {
+    PLANIMETER.x = 230;
+    PLANIMETER.y = 270;
+    PLANIMETER.rotation = 0;
+    PLANIMETER.pulse = 0;
+
+    clearPlanimeterKeys();
+}
+
+initializePlanimeterControls();
+
+console.log("Hydra Planimeter Part 08 Ready!");
