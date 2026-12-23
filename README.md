@@ -1,13 +1,76 @@
+# 💧 Hydra Planimeter
 
-# Hydra Planimeter
+## Project Overview
 
-A 2D HTML5 Canvas puzzle game where players control a planimeter wheel to trace boundaries and calculate enclosed territory areas.
+Hydra Planimeter is a 2D physics-based puzzle game developed using HTML5 Canvas, CSS, and JavaScript.
 
-## About the Project
+The player controls a planimeter wheel to move through a canal environment, trace closed boundaries, calculate enclosed areas, and reach the target area while navigating obstacles.
 
-Hydra Planimeter is a browser-based puzzle game built using HTML, CSS and JavaScript.
+## Game Information
 
-The main objective is to guide the planimeter wheel, trace a closed boundary and reach the target area while navigating obstacles.
+- **Project ID:** G1087
+- **Genre:** Puzzle / Physics
+- **Game Type:** 2D HTML5 Canvas Game
+- **Levels:** 2
+- **Canvas Resolution:** 900 × 550
+
+## Game Levels
+
+### Level 1 – Delta Aqueduct
+- Target Area: 10
+- Explore the canal environment.
+- Learn planimeter movement.
+- Trace a closed boundary.
+- Reach the required target area.
+
+### Level 2 – Floodgate Challenge
+- Target Area: 15
+- Navigate additional map nodes.
+- Handle floodgate obstacles.
+- Trace the required boundary.
+- Reach the target area to complete the challenge.
+
+## Features
+
+- Interactive 2D Canvas environment
+- Planimeter wheel movement
+- Keyboard controls
+- Mouse drag controls
+- Smooth movement with physics
+- Friction and acceleration
+- Collision detection
+- Angled bumper obstacles
+- Indirect rebound mechanics
+- Boundary tracing system
+- Polygon area calculation using the Shoelace Formula
+- Target area validation
+- Two level maps
+- Multiple map nodes
+- Floodgate obstacles in Level 2
+- Live HUD system
+- Score and movement tracking
+- Game timer
+- Win and lose states
+- Restart functionality
+- Main menu navigation
+- Sound effects
+- Level instructions
+
+## Controls
+
+| Key / Action | Function |
+|---|---|
+| W / Up Arrow | Move up |
+| S / Down Arrow | Move down |
+| A / Left Arrow | Move left |
+| D / Right Arrow | Move right |
+| Mouse Drag | Move the planimeter wheel |
+| ENTER | Start / Validate |
+| P | Pause / Resume |
+| R | Restart |
+| M | Return to Main Menu |
+| H | Toggle Instructions |
+| V | Toggle Sound |
 
 ## Technologies Used
 
@@ -17,62 +80,12 @@ The main objective is to guide the planimeter wheel, trace a closed boundary and
 - HTML5 Canvas
 - Web Audio API
 
-## Features
-
-- 2D Canvas game environment
-- Keyboard and mouse controls
-- Smooth planimeter movement
-- Physics and collision detection
-- Angled bumper obstacles
-- Indirect rebound mechanics
-- Boundary tracing
-- Polygon area calculation
-- Target area validation
-- Two playable levels
-- Floodgate obstacles
-- Score and movement tracking
-- Game timer and HUD
-- Win and lose screens
-- Restart and menu navigation
-- Sound effects
-
-## Game Levels
-
-### Level 1 – Delta Aqueduct
-
-- Target area: 10
-- Learn planimeter movement and boundary tracing.
-- Reach the target area to complete the level.
-
-### Level 2 – Floodgate Challenge
-
-- Target area: 15
-- Navigate additional nodes and floodgate obstacles.
-- Trace the required area to complete the challenge.
-
-## Controls
-
-| Key / Action | Function |
-|---|---|
-| W / A / S / D | Move the wheel |
-| Arrow Keys | Move the wheel |
-| Mouse Drag | Move the wheel |
-| P | Pause / Resume |
-| Enter | Start / Validate |
-| N | Start Level 2 after Level 1 |
-| R | Restart |
-| M | Return to Main Menu |
-| H | Toggle Instructions |
-| V | Toggle Sound |
-
 ## Project Structure
 
 ```text
 Hydra-Planimeter/
 │
-├── assets/
-│   └── images/
-│       └── sounds/
+├── index.html
 │
 ├── css/
 │   └── style.css
@@ -81,6 +94,9 @@ Hydra-Planimeter/
 │   ├── levels.js
 │   ├── physics.js
 │   ├── gameState.js
+│   ├── sound.js
+│   ├── navigation.js
+│   ├── level1Win.js
 │   ├── grid.js
 │   ├── obstacles.js
 │   ├── floodgates.js
@@ -89,49 +105,30 @@ Hydra-Planimeter/
 │   ├── areaCalculator.js
 │   ├── targetValidation.js
 │   ├── levelInstructions.js
-│   ├── level1Win.js
-│   ├── navigation.js
-│   ├── sound.js
 │   └── main.js
 │
-├── index.html
 └── README.md
 ```
 
 ## How to Run
 
-1. Download or clone this repository.
-2. Open the project folder.
-3. Open `index.html` using a browser or VS Code Live Server.
-4. Click Start Game.
-5. Follow the on-screen instructions.
+1. Download or clone the repository.
+2. Extract the project folder.
+3. Open the folder in VS Code.
+4. Open `index.html` in a browser or use VS Code Live Server.
+5. Click START GAME.
+6. Follow the on-screen instructions.
 
-## Testing
+## Area Calculation
 
-Check the following before submitting:
+The game uses the Shoelace Formula to calculate the area enclosed by the traced boundary.
 
-- [ ] Game loads without console errors.
-- [ ] Canvas displays correctly.
-- [ ] Keyboard movement works.
-- [ ] Mouse movement works.
-- [ ] Wheel stays inside boundaries.
-- [ ] Bumper collisions work.
-- [ ] Floodgate collisions work in Level 2.
-- [ ] Boundary tracing works.
-- [ ] Area calculation updates.
-- [ ] Target validation works.
-- [ ] Level 1 completion works.
-- [ ] Level 2 can be started.
-- [ ] Win and lose screens display.
-- [ ] Restart works.
-- [ ] Main Menu navigation works.
-- [ ] Sound ON/OFF works.
+The calculated area is compared with the target area. The level is completed when the calculated area is within the allowed tolerance.
 
-## Author
+## Project Purpose
 
-Developed as a JavaScript game development project.
+This project demonstrates HTML5 Canvas development, JavaScript game programming, physics simulation, collision detection, interactive controls, polygon area calculation, and puzzle game mechanics.
 
 ## License
 
-This project is created for educational purposes.
-```
+Created for educational and game development purposes.
