@@ -1,118 +1,197 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <meta name="description"
-        content="Hydra Planimeter - An immersive 2D physics puzzle game.">
-
-    <meta name="theme-color" content="#061526">
-
-    <title>Hydra Planimeter | Physics Puzzle</title>
-
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071b2b">
+  <meta name="description" content="G1087 Hydra Planimeter - Five-stage physics puzzle adventure.">
+  <title>G1087 | Hydra Planimeter</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+<main id="app">
 
-    <main class="game-container">
+  <section id="homeScreen" class="screen home-screen active">
+    <div class="home-content">
+      <div class="brand-mark">H</div>
+      <p class="eyebrow">G1087 · PHYSICS PUZZLE DIVISION</p>
+      <h1>HYDRA <span>PLANIMETER</span></h1>
+      <p class="home-description">
+        Explore the braided delta. Trace the hidden boundaries.
+        Master the flow of the confluent canals.
+      </p>
+      <div class="home-actions">
+        <button class="primary-btn" id="homeStartBtn">ENTER THE DELTA →</button>
+        <button class="secondary-btn" id="howBtn">HOW TO PLAY</button>
+        <button class="secondary-btn" id="homeSettingsBtn">SETTINGS</button>
+      </div>
+      <div id="howPanel" class="info-panel hidden">
+        <h3>HOW TO PLAY</h3>
+        <p>Move the wheel to trace a boundary.</p>
+        <p>Use WASD / Arrow keys or drag the wheel with your mouse.</p>
+        <p>Press ENTER or SEAL BOUNDARY to measure your trace.</p>
+        <p>Trace clockwise to add area and anticlockwise to reduce area.</p>
+      </div>
+      <div class="home-footer">EXPLORE THE DELTA · MASTER THE FLOW</div>
+    </div>
+    <div class="home-orbit orbit-one"></div>
+    <div class="home-orbit orbit-two"></div>
+  </section>
 
-        <header class="game-header">
-            <h1>HYDRA PLANIMETER</h1>
-            <p>CONFLUENT CANAL PHYSICS PUZZLE</p>
-        </header>
+  <section id="levelScreen" class="screen level-screen">
+    <header class="page-header">
+      <button class="text-btn" id="levelBackBtn">← BACK HOME</button>
+      <div class="header-brand">HYDRA <span>PLANIMETER</span></div>
+      <button class="text-btn" id="levelSettingsBtn">⚙ SETTINGS</button>
+    </header>
 
-        <section class="game-info">
+    <div class="level-heading">
+      <p class="eyebrow">DELTA EXPEDITION / MISSION SELECT</p>
+      <h2>CHOOSE YOUR <span>TRIAL</span></h2>
+      <p>Five stages. One planimeter. Master every canal.</p>
+    </div>
 
-            <div class="info-item">
-                <span>LEVEL</span>
-                <strong id="levelDisplay">1</strong>
-            </div>
+    <div class="level-cards">
+      <article class="level-card easy">
+        <div class="level-number">01</div>
+        <div class="level-tag">EASY · GUIDED</div>
+        <h3>Delta Awakening</h3>
+        <p>Learn to trace boundaries and measure the quiet waters.</p>
+        <div class="level-meta"><span>01 / 05</span><span>STARTER TRIAL</span></div>
+        <button class="level-play-btn" data-level="1">PLAY LEVEL 1 →</button>
+      </article>
 
-            <div class="info-item">
-                <span>TARGET AREA</span>
-                <strong id="targetArea">10</strong>
-            </div>
+      <article class="level-card medium">
+        <div class="level-number">02</div>
+        <div class="level-tag">MEDIUM · CONFLUENCE</div>
+        <h3>Confluence Maze</h3>
+        <p>Navigate angled channels and trace branching boundaries.</p>
+        <div class="level-meta"><span>02 / 05</span><span>ADVANCED TRIAL</span></div>
+        <button class="level-play-btn" data-level="2">PLAY LEVEL 2 →</button>
+      </article>
 
-            <div class="info-item">
-                <span>CURRENT AREA</span>
-                <strong id="currentArea">0</strong>
-            </div>
+      <article class="level-card hard">
+        <div class="level-number">03</div>
+        <div class="level-tag">HARD · FINAL TRIAL</div>
+        <h3>Hydra's Challenge</h3>
+        <p>Master the complex delta boundary.</p>
+        <div class="level-meta"><span>03 / 05</span><span>HARD TRIAL</span></div>
+        <button class="level-play-btn" data-level="3">PLAY LEVEL 3 →</button>
+      </article>
 
-        </section>
+      <article class="level-card hard">
+        <div class="level-number">04</div>
+        <div class="level-tag">VERY HARD · TWIN CANAL</div>
+        <h3>Twin Canal Collapse</h3>
+        <p>Survive unstable canals and challenging boundaries.</p>
+        <div class="level-meta"><span>04 / 05</span><span>ADVANCED TRIAL</span></div>
+        <button class="level-play-btn" data-level="4">PLAY LEVEL 4 →</button>
+      </article>
 
-        <section class="canvas-container">
+      <article class="level-card hard">
+        <div class="level-number">05</div>
+        <div class="level-tag">EXPERT · FINAL TRIAL</div>
+        <h3>Hydra's Last Trial</h3>
+        <p>Face the combined challenges of the delta system.</p>
+        <div class="level-meta"><span>05 / 05</span><span>FINAL TRIAL</span></div>
+        <button class="level-play-btn" data-level="5">PLAY LEVEL 5 →</button>
+      </article>
+    </div>
 
-            <canvas
-                id="gameCanvas"
-                width="900"
-                height="550"
-                aria-label="Hydra Planimeter puzzle game area">
+    <footer class="page-footer">G1087 · HYDRA PLANIMETER · FIVE-STAGE EXPEDITION</footer>
+  </section>
 
-                Your browser does not support HTML5 Canvas.
+  <section id="settingsScreen" class="screen settings-screen">
+    <header class="page-header">
+      <button class="text-btn" id="settingsBackBtn">← BACK</button>
+      <div class="header-brand">SYSTEM <span>SETTINGS</span></div>
+      <span></span>
+    </header>
+    <div class="settings-panel">
+      <p class="eyebrow">PLAYER CONFIGURATION</p>
+      <h2>GAME SETTINGS</h2>
+      <div class="setting-row">
+        <div><strong>Sound effects</strong><small>Gameplay audio feedback</small></div>
+        <button id="soundToggle" class="toggle-btn" aria-pressed="true">ON</button>
+      </div>
+      <div class="setting-row">
+        <div><strong>Grid assistance</strong><small>Show measurement grid</small></div>
+        <button id="gridToggle" class="toggle-btn" aria-pressed="true">ON</button>
+      </div>
+      <button id="settingsHomeBtn" class="primary-btn">BACK TO HOME</button>
+    </div>
+  </section>
 
-            </canvas>
+  <section id="gameScreen" class="screen game-screen">
+    <header class="game-topbar">
+      <button class="text-btn" id="gameExitBtn">← EXIT</button>
+      <div class="header-brand">HYDRA <span>PLANIMETER</span></div>
+      <button class="text-btn" id="gamePauseBtn">Ⅱ PAUSE</button>
+    </header>
 
-        </section>
+    <div class="game-hud">
+      <div class="hud-item"><small>LEVEL</small><strong id="hudLevel">01</strong></div>
+      <div class="hud-item"><small>TRIAL</small><strong id="hudTrial">DELTA AWAKENING</strong></div>
+      <div class="hud-item"><small>TARGET AREA</small><strong id="hudTarget">10</strong></div>
+      <div class="hud-item"><small>CURRENT AREA</small><strong id="hudArea">0.00</strong></div>
+      <div class="hud-item"><small>MOVES</small><strong id="hudMoves">0</strong></div>
+      <div class="hud-item"><small>TIME</small><strong id="hudTime">00:00</strong></div>
+    </div>
 
-        <section class="game-controls">
+    <div class="canvas-frame">
+      <canvas id="gameCanvas" width="900" height="540">
+        Your browser does not support HTML5 Canvas.
+      </canvas>
+    </div>
 
-            <button id="startButton" type="button">
-                START GAME
-            </button>
+    <div class="game-toolbar">
+      <p id="gameMessage" aria-live="polite">Move the wheel to trace a boundary.</p>
+      <div class="game-buttons">
+        <button id="sealBtn" class="primary-btn">SEAL BOUNDARY</button>
+        <button id="clearBtn" class="secondary-btn">CLEAR TRACE</button>
+        <button id="restartBtn" class="secondary-btn">RESTART</button>
+        <button id="gameSettingsBtn" class="secondary-btn">SETTINGS</button>
+      </div>
+    </div>
 
-            <button id="restartButton" type="button">
-                RESTART
-            </button>
+    <div class="game-help">
+      <span>WASD / ARROWS: MOVE</span>
+      <span>MOUSE: DRAG WHEEL</span>
+      <span>ENTER: SEAL</span>
+      <span>P / ESC: PAUSE</span>
+    </div>
+  </section>
 
-        </section>
+  <section id="resultScreen" class="result-overlay hidden">
+    <div class="result-card">
+      <p class="eyebrow" id="resultEyebrow">TRIAL COMPLETE</p>
+      <h2 id="resultTitle">BOUNDARY SEALED</h2>
+      <p id="resultText">You mastered this canal.</p>
+      <div class="result-stats">
+        <div><small>AREA</small><strong id="resultArea">0</strong></div>
+        <div><small>MOVES</small><strong id="resultMoves">0</strong></div>
+        <div><small>TIME</small><strong id="resultTime">00:00</strong></div>
+      </div>
+      <button id="resultNextBtn" class="primary-btn">NEXT LEVEL →</button>
+      <button id="resultReplayBtn" class="secondary-btn">REPLAY LEVEL</button>
+      <button id="resultLevelsBtn" class="secondary-btn">LEVEL SELECT</button>
+      <button id="resultHomeBtn" class="text-btn">BACK TO HOME</button>
+    </div>
+  </section>
 
-        <section class="game-message" aria-live="polite">
-            <p id="gameMessage">
-                Welcome to Hydra Planimeter. Start your adventure!
-            </p>
-        </section>
+  <section id="pauseScreen" class="result-overlay hidden">
+    <div class="result-card">
+      <p class="eyebrow">EXPEDITION ON HOLD</p>
+      <h2>GAME PAUSED</h2>
+      <p>Your current trial is waiting.</p>
+      <button id="resumeBtn" class="primary-btn">RESUME</button>
+      <button id="pauseRestartBtn" class="secondary-btn">RESTART LEVEL</button>
+      <button id="pauseExitBtn" class="text-btn">EXIT TO LEVELS</button>
+    </div>
+  </section>
 
-        <section class="game-instructions">
-
-            <h3>HOW TO PLAY</h3>
-
-            <p>
-                <span>ENTER</span> Start Game
-                <span>P</span> Pause / Resume
-                <span>ESC</span> Pause Game
-            </p>
-
-        </section>
-
-        <footer>
-            <p>
-                G1087 | HYDRA PLANIMETER
-                <br>
-                EXPLORE THE DELTA. MASTER THE FLOW.
-            </p>
-        </footer>
-
-    </main>
-
-    <!-- Game Modules -->
-<script src="js/levels.js"></script>
-<script src="js/physics.js"></script>
-<script src="js/gameState.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/navigation.js"></script>
-<script src="js/level1Win.js"></script>
-<script src="js/grid.js"></script>
-<script src="js/obstacles.js"></script>
-<script src="js/floodgates.js"></script>
-<script src="js/planimeter.js"></script>
-<script src="js/levelMaps.js"></script>
-<script src="js/areaCalculator.js"></script>
-<script src="js/targetValidation.js"></script>
-<script src="js/levelInstructions.js"></script>
-<script src="js/main.js"></script>
+</main>
+<script src="script.js"></script>
 </body>
 </html>
