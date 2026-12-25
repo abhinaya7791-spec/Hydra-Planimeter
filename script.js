@@ -5,7 +5,7 @@
    G1087 HYDRA PLANIMETER
    FULL REPLACEMENT GAME ENGINE
    5 Levels | Ocean Water Animation | Live Area
-   Free Wheel Movement | Enter = Seal Boundary
+   Static + Moving Obstacles | Sequential Level Unlock
 ========================================================= */
 
 (() => {
@@ -21,6 +21,7 @@
 
   const WIDTH = 900;
   const HEIGHT = 540;
+  const STORAGE_KEY = "hydraUnlockedLevel_v2";
 
   const levels = [
     { name: "Training Basin", target: 10, time: 180, difficulty: "EASY" },
@@ -34,7 +35,12 @@
     screen: "home",
     previousScreen: "home",
     currentLevel: 0,
+
+    // 0 means only Level 1 is unlocked.
+    // 1 means Levels 1 and 2 are unlocked.
+    // 4 means all five levels are unlocked.
     unlockedLevel: 0,
+
     running: false,
     paused: false,
     completed: false,
@@ -49,6 +55,8 @@
     dragging: false,
     pointerId: null,
     animationTime: 0,
+    obstacles: [],
+
     wheel: {
       x: 180,
       y: 270,
@@ -64,7 +72,7 @@
   const keys = new Set();
 
   /* =====================================================
-     PREVENT ACCIDENTAL FORM SUBMISSION / PAGE RELOAD
+     PREVENT ACCIDENTAL FORM SUBMISSION
   ===================================================== */
 
   document.querySelectorAll("button").forEach((button) => {
@@ -76,6 +84,60 @@
       event.preventDefault();
     });
   });
+
+  /* =====================================================
+     LEVEL PROGRESS STORAGE
+  ===================================================== */
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        String(state.unlockedLevel)
+      );
+    } catch (error) {
+      console.warn("Progress could not be saved.", error);
+    }
+  }
+
+  function loadProgress() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+
+      if (saved === null) {
+        state.unlockedLevel = 0;
+        saveProgress();
+        return;
+      }
+
+      const parsed = Number(saved);
+
+      if (
+        Number.isInteger(parsed) &&
+        parsed >= 0 &&
+        parsed <= levels.length - 1
+      ) {
+        state.unlockedLevel = parsed;
+      } else {
+        state.unlockedLevel = 0;
+        saveProgress();
+      }
+    } catch (error) {
+      state.unlockedLevel = 0;
+      console.warn("Progress could not be loaded.", error);
+    }
+  }
+
+  function unlockNextLevel(completedIndex) {
+    if (completedIndex >= levels.length - 1) return;
+
+    const nextUnlocked = completedIndex + 1;
+
+    if (nextUnlocked > state.unlockedLevel) {
+      state.unlockedLevel = nextUnlocked;
+      saveProgress();
+    }
+  }
 
   /* =====================================================
      SCREEN CONTROL
@@ -143,15 +205,24 @@
   }
 
   /* =====================================================
-     LEVEL SELECTION
+     SEQUENTIAL LEVEL SELECTION
   ===================================================== */
+
+  function isLevelUnlocked(levelIndex) {
+    return levelIndex <= state.unlockedLevel;
+  }
 
   function renderLevelButtons() {
     document.querySelectorAll("[data-level]").forEach((button) => {
-      const number = Number(button.dataset.level);
-      const unlocked = number <= state.unlockedLevel + 1;
+      const levelNumber = Number(button.dataset.level);
+      const levelIndex = levelNumber - 1;
+
+      const unlocked =
+        Number.isInteger(levelIndex) &&
+        isLevelUnlocked(levelIndex);
 
       button.disabled = !unlocked;
+
       button.classList.toggle("locked", !unlocked);
       button.classList.toggle("unlocked", unlocked);
 
@@ -160,12 +231,23 @@
       if (lock) {
         lock.textContent = unlocked ? "" : "🔒";
       }
+
+      button.setAttribute(
+        "aria-disabled",
+        String(!unlocked)
+      );
     });
   }
 
   function startLevel(levelIndex) {
+    if (!Number.isInteger(levelIndex)) return;
     if (levelIndex < 0 || levelIndex >= levels.length) return;
-    if (levelIndex > state.unlockedLevel) return;
+
+    // Strict sequential unlock protection.
+    if (!isLevelUnlocked(levelIndex)) {
+      showMessage("Complete the previous level to unlock this level!");
+      return;
+    }
 
     state.currentLevel = levelIndex;
     state.remaining = levels[levelIndex].time;
@@ -181,6 +263,8 @@
     state.pointerId = null;
     state.animationTime = 0;
 
+    configureObstacles(levelIndex);
+
     keys.clear();
 
     wheel.x = 180;
@@ -189,7 +273,10 @@
     wheel.vy = 0;
     wheel.rotation = 0;
 
-    state.trace.push({ x: wheel.x, y: wheel.y });
+    state.trace.push({
+      x: wheel.x,
+      y: wheel.y
+    });
 
     hideOverlay("resultScreen");
     hideOverlay("pauseScreen");
@@ -227,6 +314,7 @@
     if (!state.running || state.completed) return;
 
     state.paused = true;
+
     wheel.vx = 0;
     wheel.vy = 0;
 
@@ -432,19 +520,7 @@
     const level = levels[state.currentLevel];
 
     if (won) {
-      state.unlockedLevel = Math.max(
-        state.unlockedLevel,
-        Math.min(state.currentLevel + 1, levels.length - 1)
-      );
-
-      try {
-        localStorage.setItem(
-          "hydraUnlockedLevel",
-          String(state.unlockedLevel)
-        );
-      } catch (error) {
-        console.warn("Progress save failed.", error);
-      }
+      unlockNextLevel(state.currentLevel);
     }
 
     if ($("resultEyebrow")) {
@@ -459,7 +535,11 @@
 
     if ($("resultText")) {
       $("resultText").textContent = won
-        ? `${level.name} has been successfully measured.`
+        ? (
+          state.currentLevel < levels.length - 1
+            ? `${level.name} completed! Level ${state.currentLevel + 2} is now unlocked.`
+            : "Excellent! You have completed all five Hydra Planimeter levels!"
+        )
         : "Time is over. Restart the level and try again.";
     }
 
@@ -478,10 +558,16 @@
     const nextButton = $("resultNextBtn");
 
     if (nextButton) {
-      const hasNext = won && state.currentLevel < levels.length - 1;
+      const hasNext =
+        won &&
+        state.currentLevel < levels.length - 1 &&
+        isLevelUnlocked(state.currentLevel + 1);
 
       nextButton.disabled = !hasNext;
-      nextButton.textContent = "NEXT LEVEL";
+      nextButton.textContent =
+        state.currentLevel === levels.length - 1 && won
+          ? "ALL LEVELS COMPLETED"
+          : "NEXT LEVEL";
     }
 
     renderLevelButtons();
@@ -489,8 +575,264 @@
   }
 
   /* =====================================================
-     WHEEL MOVEMENT
+     LEVEL OBSTACLES
+     L1-L2: Static barriers
+     L3: 1 slow moving barrier
+     L4: 2 moving barriers
+     L5: 3 fast moving barriers
   ===================================================== */
+
+  function configureObstacles(levelIndex) {
+    const staticSets = [
+      [
+        { x1: 390, y1: 115, x2: 485, y2: 160 },
+        { x1: 570, y1: 390, x2: 675, y2: 345 }
+      ],
+      [
+        { x1: 350, y1: 115, x2: 455, y2: 165 },
+        { x1: 545, y1: 145, x2: 650, y2: 105 },
+        { x1: 610, y1: 390, x2: 720, y2: 340 }
+      ],
+      [
+        { x1: 330, y1: 105, x2: 425, y2: 150 },
+        { x1: 565, y1: 115, x2: 665, y2: 165 },
+        { x1: 640, y1: 390, x2: 740, y2: 345 }
+      ],
+      [
+        { x1: 320, y1: 100, x2: 420, y2: 145 },
+        { x1: 515, y1: 100, x2: 615, y2: 145 },
+        { x1: 650, y1: 390, x2: 750, y2: 345 },
+        { x1: 390, y1: 420, x2: 485, y2: 375 }
+      ],
+      [
+        { x1: 300, y1: 95, x2: 400, y2: 140 },
+        { x1: 475, y1: 90, x2: 575, y2: 135 },
+        { x1: 665, y1: 390, x2: 765, y2: 345 },
+        { x1: 365, y1: 425, x2: 465, y2: 380 },
+        { x1: 565, y1: 430, x2: 650, y2: 390 }
+      ]
+    ];
+
+    const moversByLevel = [
+      [],
+      [],
+      [
+        {
+          x1: 455, y1: 260, x2: 555, y2: 260,
+          axis: "y", amplitude: 72, speed: 0.48, phase: 0.4
+        }
+      ],
+      [
+        {
+          x1: 445, y1: 230, x2: 555, y2: 230,
+          axis: "y", amplitude: 82, speed: 0.72, phase: 0.2
+        },
+        {
+          x1: 500, y1: 315, x2: 600, y2: 315,
+          axis: "x", amplitude: 78, speed: 0.58, phase: 2.1
+        }
+      ],
+      [
+        {
+          x1: 425, y1: 205, x2: 535, y2: 205,
+          axis: "y", amplitude: 105, speed: 1.18, phase: 0.3
+        },
+        {
+          x1: 540, y1: 300, x2: 650, y2: 300,
+          axis: "x", amplitude: 105, speed: 1.02, phase: 2.0
+        },
+        {
+          x1: 340, y1: 330, x2: 445, y2: 330,
+          axis: "y", amplitude: 92, speed: 1.32, phase: 4.1
+        }
+      ]
+    ];
+
+    const fixed = staticSets[levelIndex] || [];
+    const moving = moversByLevel[levelIndex] || [];
+
+    state.obstacles = [
+      ...fixed.map((item) => ({
+        ...item,
+        moving: false,
+        thickness: 13
+      })),
+
+      ...moving.map((item) => ({
+        ...item,
+        moving: true,
+        baseX1: item.x1,
+        baseX2: item.x2,
+        baseY1: item.y1,
+        baseY2: item.y2,
+        thickness: 15,
+        offset: 0
+      }))
+    ];
+  }
+
+  function updateObstacles(dt) {
+    state.obstacles.forEach((obstacle) => {
+      if (!obstacle.moving) return;
+
+      const previousOffset = obstacle.offset || 0;
+
+      obstacle.offset = Math.sin(
+        state.animationTime * obstacle.speed + obstacle.phase
+      ) * obstacle.amplitude;
+
+      const delta = obstacle.offset - previousOffset;
+
+      if (obstacle.axis === "y") {
+        obstacle.x1 = obstacle.baseX1;
+        obstacle.x2 = obstacle.baseX2;
+        obstacle.y1 = obstacle.baseY1 + obstacle.offset;
+        obstacle.y2 = obstacle.baseY2 + obstacle.offset;
+      } else {
+        obstacle.x1 = obstacle.baseX1 + obstacle.offset;
+        obstacle.x2 = obstacle.baseX2 + obstacle.offset;
+        obstacle.y1 = obstacle.baseY1;
+        obstacle.y2 = obstacle.baseY2;
+      }
+
+      if (circleHitsBarrier(wheel.x, wheel.y, wheel.radius, obstacle)) {
+        const closest = closestPointOnBarrier(
+          wheel.x,
+          wheel.y,
+          obstacle
+        );
+
+        let nx = wheel.x - closest.x;
+        let ny = wheel.y - closest.y;
+        let length = Math.hypot(nx, ny);
+
+        if (length < 0.001) {
+          nx = obstacle.axis === "y" ? 1 : 0;
+          ny = obstacle.axis === "y" ? 0 : 1;
+          length = 1;
+        }
+
+        const minDistance =
+          wheel.radius + obstacle.thickness / 2 + 2;
+
+        wheel.x = closest.x + (nx / length) * minDistance;
+        wheel.y = closest.y + (ny / length) * minDistance;
+
+        clampWheel();
+
+        if (Math.abs(delta) > 0.01) {
+          wheel.vx = 0;
+          wheel.vy = 0;
+        }
+      }
+    });
+  }
+
+  function closestPointOnBarrier(px, py, barrier) {
+    const dx = barrier.x2 - barrier.x1;
+    const dy = barrier.y2 - barrier.y1;
+    const lengthSquared = dx * dx + dy * dy || 1;
+
+    const t = Math.max(
+      0,
+      Math.min(
+        1,
+        ((px - barrier.x1) * dx +
+          (py - barrier.y1) * dy) / lengthSquared
+      )
+    );
+
+    return {
+      x: barrier.x1 + t * dx,
+      y: barrier.y1 + t * dy
+    };
+  }
+
+  function circleHitsBarrier(x, y, radius, barrier) {
+    const point = closestPointOnBarrier(x, y, barrier);
+    const distance = Math.hypot(x - point.x, y - point.y);
+
+    return distance < radius + barrier.thickness / 2;
+  }
+
+  function positionBlocked(x, y) {
+    return state.obstacles.some((obstacle) =>
+      circleHitsBarrier(x, y, wheel.radius, obstacle)
+    );
+  }
+
+  function moveWheelTo(x, y) {
+    const oldX = wheel.x;
+    const oldY = wheel.y;
+
+    const targetX = Math.max(
+      wheel.radius,
+      Math.min(WIDTH - wheel.radius, x)
+    );
+
+    const targetY = Math.max(
+      wheel.radius,
+      Math.min(HEIGHT - wheel.radius, y)
+    );
+
+    if (!positionBlocked(targetX, oldY)) {
+      wheel.x = targetX;
+    }
+
+    if (!positionBlocked(wheel.x, targetY)) {
+      wheel.y = targetY;
+    }
+
+    const movedX = wheel.x - oldX;
+    const movedY = wheel.y - oldY;
+
+    wheel.vx = Math.abs(movedX) > 0.01 ? movedX * 8 : 0;
+    wheel.vy = Math.abs(movedY) > 0.01 ? movedY * 8 : 0;
+
+    return Math.hypot(movedX, movedY) > 0.01;
+  }
+
+  function drawObstacles() {
+    state.obstacles.forEach((obstacle) => {
+      ctx.save();
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(obstacle.x1, obstacle.y1);
+      ctx.lineTo(obstacle.x2, obstacle.y2);
+
+      ctx.lineWidth = obstacle.thickness + 8;
+
+      ctx.strokeStyle = obstacle.moving
+        ? "rgba(255,105,70,0.16)"
+        : "rgba(255,177,76,0.14)";
+
+      ctx.shadowColor = obstacle.moving
+        ? "#ff684f"
+        : "#ffad45";
+
+      ctx.shadowBlur = obstacle.moving ? 18 : 12;
+      ctx.stroke();
+
+      ctx.shadowBlur = 5;
+      ctx.lineWidth = obstacle.thickness;
+
+      ctx.strokeStyle = obstacle.moving
+        ? "#ff765e"
+        : "#e6a34d";
+
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,245,220,0.72)";
+      ctx.stroke();
+
+      ctx.restore();
+    });
+  }
 
   function clampWheel() {
     wheel.x = Math.max(
@@ -503,6 +845,10 @@
       Math.min(HEIGHT - wheel.radius, wheel.y)
     );
   }
+
+  /* =====================================================
+     WHEEL MOVEMENT
+  ===================================================== */
 
   function moveWheel(dt) {
     if (!state.running || state.paused || state.completed) return;
@@ -541,14 +887,17 @@
     const oldX = wheel.x;
     const oldY = wheel.y;
 
-    wheel.x += wheel.vx * dt;
-    wheel.y += wheel.vy * dt;
-
-    clampWheel();
+    const moved = moveWheelTo(
+      wheel.x + wheel.vx * dt,
+      wheel.y + wheel.vy * dt
+    );
 
     if (
-      Math.abs(wheel.x - oldX) > 0.01 ||
-      Math.abs(wheel.y - oldY) > 0.01
+      moved &&
+      (
+        Math.abs(wheel.x - oldX) > 0.01 ||
+        Math.abs(wheel.y - oldY) > 0.01
+      )
     ) {
       addTracePoint(wheel.x, wheel.y);
     }
@@ -667,16 +1016,10 @@
     const oldX = wheel.x;
     const oldY = wheel.y;
 
-    wheel.x = position.x;
-    wheel.y = position.y;
-
-    clampWheel();
+    moveWheelTo(position.x, position.y);
 
     const dx = wheel.x - oldX;
     const dy = wheel.y - oldY;
-
-    wheel.vx = dx * 8;
-    wheel.vy = dy * 8;
 
     if (Math.hypot(dx, dy) > 0.1) {
       wheel.rotation += Math.hypot(dx, dy) / 30;
@@ -700,7 +1043,6 @@
 
   /* =====================================================
      NATURAL MOVING OCEAN BACKGROUND
-     Canvas-only water animation
   ===================================================== */
 
   function drawWaterCurrent(baseY, amplitude, speed, color, phase) {
@@ -715,9 +1057,7 @@
         Math.sin(x * 0.004 - t * 0.65) * amplitude * 0.45 +
         Math.cos(x * 0.014 + t * 0.4) * amplitude * 0.16;
 
-      const y = baseY + wave;
-
-      ctx.lineTo(x, y);
+      ctx.lineTo(x, baseY + wave);
     }
 
     ctx.lineTo(WIDTH, HEIGHT);
@@ -764,7 +1104,6 @@
   function drawBackground() {
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-    // Deep sea base
     const ocean = ctx.createLinearGradient(
       0, 0, WIDTH, HEIGHT
     );
@@ -776,7 +1115,6 @@
     ctx.fillStyle = ocean;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Soft moving underwater sunlight
     const lightX =
       WIDTH * (0.5 + Math.sin(state.animationTime * 0.22) * 0.22);
 
@@ -794,7 +1132,6 @@
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Clip the water layers inside the play area
     ctx.save();
 
     ctx.beginPath();
@@ -802,25 +1139,33 @@
     ctx.clip();
 
     drawWaterCurrent(
-      HEIGHT * 0.65, 24, 0.65,
-      "rgba(5,85,120,0.27)", 0
+      HEIGHT * 0.65,
+      24,
+      0.65,
+      "rgba(5,85,120,0.27)",
+      0
     );
 
     drawWaterCurrent(
-      HEIGHT * 0.76, 18, -0.48,
-      "rgba(15,125,155,0.23)", 2.5
+      HEIGHT * 0.76,
+      18,
+      -0.48,
+      "rgba(15,125,155,0.23)",
+      2.5
     );
 
     drawWaterCurrent(
-      HEIGHT * 0.88, 13, 0.38,
-      "rgba(40,165,180,0.19)", 4.5
+      HEIGHT * 0.88,
+      13,
+      0.38,
+      "rgba(40,165,180,0.19)",
+      4.5
     );
 
     drawWaterReflections();
 
     ctx.restore();
 
-    // Optional grid
     if (state.gridEnabled) {
       ctx.save();
 
@@ -844,7 +1189,6 @@
       ctx.restore();
     }
 
-    // Play area border
     ctx.strokeStyle = "rgba(120,210,220,0.30)";
     ctx.lineWidth = 2;
     ctx.strokeRect(12, 12, WIDTH - 24, HEIGHT - 24);
@@ -972,6 +1316,7 @@
 
   function drawGame() {
     drawBackground();
+    drawObstacles();
     drawTrace();
     drawWheel();
     drawCanvasLabels();
@@ -991,6 +1336,7 @@
 
     state.animationTime += dt;
 
+    updateObstacles(dt);
     moveWheel(dt);
 
     state.timerAccumulator += dt;
@@ -1036,6 +1382,9 @@
   document.querySelectorAll("[data-level]").forEach((button) => {
     button.addEventListener("click", () => {
       const levelNumber = Number(button.dataset.level);
+
+      if (!Number.isInteger(levelNumber)) return;
+
       startLevel(levelNumber - 1);
     });
   });
@@ -1085,7 +1434,7 @@
     if (
       state.completed &&
       state.currentLevel < levels.length - 1 &&
-      state.currentLevel < state.unlockedLevel
+      isLevelUnlocked(state.currentLevel + 1)
     ) {
       startLevel(state.currentLevel + 1);
     }
@@ -1099,20 +1448,7 @@
      INITIALIZATION
   ===================================================== */
 
-  try {
-    const saved = Number(
-      localStorage.getItem("hydraUnlockedLevel")
-    );
-
-    if (Number.isFinite(saved) && saved >= 0) {
-      state.unlockedLevel = Math.min(
-        saved,
-        levels.length - 1
-      );
-    }
-  } catch (error) {
-    console.warn("Could not load saved progress.", error);
-  }
+  loadProgress();
 
   renderLevelButtons();
 
@@ -1128,4 +1464,5 @@
   drawGame();
 
   console.log("G1087 Hydra Planimeter ready.");
+  console.log("Unlocked level index:", state.unlockedLevel);
 })();
