@@ -3,9 +3,9 @@
 
 /* =========================================================
    G1087 HYDRA PLANIMETER
-   FULL FIXED GAME ENGINE
-   5 Levels | Live Area | Free Wheel Movement
-   Enter = Seal Boundary (NOT Restart)
+   FULL REPLACEMENT GAME ENGINE
+   5 Levels | Ocean Water Animation | Live Area
+   Free Wheel Movement | Enter = Seal Boundary
 ========================================================= */
 
 (() => {
@@ -48,6 +48,7 @@
     trace: [],
     dragging: false,
     pointerId: null,
+    animationTime: 0,
     wheel: {
       x: 180,
       y: 270,
@@ -178,6 +179,7 @@
 
     state.dragging = false;
     state.pointerId = null;
+    state.animationTime = 0;
 
     keys.clear();
 
@@ -268,7 +270,6 @@
     return polygonArea(points) / 1000;
   }
 
-  // Previously sealed area + current live trace.
   function getLiveArea() {
     return state.area + calculateArea(state.trace);
   }
@@ -310,45 +311,40 @@
     }
 
     state.moves++;
-
     updateLiveArea();
   }
 
   /* =====================================================
      SEAL BOUNDARY
-     ENTER KEY ALSO CALLS THIS FUNCTION
   ===================================================== */
 
-function sealBoundary() {
-  if (!state.running || state.paused || state.completed) return;
+  function sealBoundary() {
+    if (!state.running || state.paused || state.completed) return;
 
-  const measured = getLiveArea();
-  const target = levels[state.currentLevel].target;
+    const measured = getLiveArea();
+    const target = levels[state.currentLevel].target;
 
-  if (state.trace.length < 4 || measured < 0.1) {
-    showMessage("Trace a larger boundary first!");
-    return;
-  }
+    if (state.trace.length < 4 || measured < 0.1) {
+      showMessage("Trace a larger boundary first!");
+      return;
+    }
 
-  // Round to 2 decimal places to avoid floating-point mismatch.
-  state.area = Number(measured.toFixed(2));
+    state.area = Number(measured.toFixed(2));
+    state.trace = [{ x: wheel.x, y: wheel.y }];
 
-  state.trace = [{ x: wheel.x, y: wheel.y }];
-
-  updateHUD();
-
-  // Small tolerance prevents 9.999... from failing a 10.00 target.
-  if (state.area >= target - 0.01) {
-    state.area = target;
     updateHUD();
-    finishLevel(true);
-    return;
-  }
 
-  showMessage(
-    `Area recorded: ${state.area.toFixed(2)} / ${target.toFixed(2)}. Keep tracing!`
-  );
-}
+    if (state.area >= target - 0.01) {
+      state.area = target;
+      updateHUD();
+      finishLevel(true);
+      return;
+    }
+
+    showMessage(
+      `Area recorded: ${state.area.toFixed(2)} / ${target.toFixed(2)}. Keep tracing!`
+    );
+  }
 
   function clearTrace() {
     if (!state.running || state.paused || state.completed) return;
@@ -356,7 +352,6 @@ function sealBoundary() {
     state.trace = [{ x: wheel.x, y: wheel.y }];
 
     updateHUD();
-
     showMessage("Current trace cleared.");
   }
 
@@ -432,7 +427,6 @@ function sealBoundary() {
     state.pointerId = null;
 
     keys.clear();
-
     hideOverlay("pauseScreen");
 
     const level = levels[state.currentLevel];
@@ -487,11 +481,10 @@ function sealBoundary() {
       const hasNext = won && state.currentLevel < levels.length - 1;
 
       nextButton.disabled = !hasNext;
-      nextButton.textContent = hasNext ? "NEXT LEVEL" : "NEXT LEVEL";
+      nextButton.textContent = "NEXT LEVEL";
     }
 
     renderLevelButtons();
-
     showOverlay("resultScreen");
   }
 
@@ -568,9 +561,6 @@ function sealBoundary() {
 
   /* =====================================================
      KEYBOARD CONTROLS
-     ENTER = SEAL
-     ESCAPE = PAUSE
-     ENTER NEVER RESTARTS THE GAME
   ===================================================== */
 
   window.addEventListener("keydown", (event) => {
@@ -664,7 +654,6 @@ function sealBoundary() {
       wheel.vy = 0;
 
       canvas.setPointerCapture(event.pointerId);
-
       event.preventDefault();
     }
   });
@@ -699,7 +688,6 @@ function sealBoundary() {
 
   function stopDragging(event) {
     if (!state.dragging) return;
-
     if (event && event.pointerId !== state.pointerId) return;
 
     state.dragging = false;
@@ -711,26 +699,132 @@ function sealBoundary() {
   canvas.addEventListener("lostpointercapture", stopDragging);
 
   /* =====================================================
-     CANVAS DRAWING
+     NATURAL MOVING OCEAN BACKGROUND
+     Canvas-only water animation
   ===================================================== */
+
+  function drawWaterCurrent(baseY, amplitude, speed, color, phase) {
+    const t = state.animationTime * speed + phase;
+
+    ctx.beginPath();
+    ctx.moveTo(0, HEIGHT);
+
+    for (let x = 0; x <= WIDTH; x += 6) {
+      const wave =
+        Math.sin(x * 0.008 + t) * amplitude +
+        Math.sin(x * 0.004 - t * 0.65) * amplitude * 0.45 +
+        Math.cos(x * 0.014 + t * 0.4) * amplitude * 0.16;
+
+      const y = baseY + wave;
+
+      ctx.lineTo(x, y);
+    }
+
+    ctx.lineTo(WIDTH, HEIGHT);
+    ctx.closePath();
+
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawWaterReflections() {
+    for (let i = 0; i < 9; i++) {
+      const speed = 18 + i * 5;
+
+      const x =
+        ((state.animationTime * speed + i * 137) % (WIDTH + 150)) - 75;
+
+      const y =
+        65 + i * 43 +
+        Math.sin(state.animationTime * 0.8 + i) * 12;
+
+      const width = 35 + (i % 3) * 20;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.08);
+
+      const shine = ctx.createLinearGradient(
+        -width, 0, width, 0
+      );
+
+      shine.addColorStop(0, "rgba(160,245,250,0)");
+      shine.addColorStop(0.5, "rgba(160,245,250,0.13)");
+      shine.addColorStop(1, "rgba(160,245,250,0)");
+
+      ctx.fillStyle = shine;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, width, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
 
   function drawBackground() {
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-    const gradient = ctx.createLinearGradient(
+    // Deep sea base
+    const ocean = ctx.createLinearGradient(
       0, 0, WIDTH, HEIGHT
     );
 
-    gradient.addColorStop(0, "#071b2b");
-    gradient.addColorStop(1, "#102d3d");
+    ocean.addColorStop(0, "#061b30");
+    ocean.addColorStop(0.48, "#0a354b");
+    ocean.addColorStop(1, "#061a2b");
 
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = ocean;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
+    // Soft moving underwater sunlight
+    const lightX =
+      WIDTH * (0.5 + Math.sin(state.animationTime * 0.22) * 0.22);
+
+    const lightY =
+      HEIGHT * (0.3 + Math.cos(state.animationTime * 0.18) * 0.12);
+
+    const light = ctx.createRadialGradient(
+      lightX, lightY, 5,
+      lightX, lightY, 440
+    );
+
+    light.addColorStop(0, "rgba(60,190,210,0.17)");
+    light.addColorStop(1, "rgba(5,25,45,0)");
+
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Clip the water layers inside the play area
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.rect(0, 0, WIDTH, HEIGHT);
+    ctx.clip();
+
+    drawWaterCurrent(
+      HEIGHT * 0.65, 24, 0.65,
+      "rgba(5,85,120,0.27)", 0
+    );
+
+    drawWaterCurrent(
+      HEIGHT * 0.76, 18, -0.48,
+      "rgba(15,125,155,0.23)", 2.5
+    );
+
+    drawWaterCurrent(
+      HEIGHT * 0.88, 13, 0.38,
+      "rgba(40,165,180,0.19)", 4.5
+    );
+
+    drawWaterReflections();
+
+    ctx.restore();
+
+    // Optional grid
     if (state.gridEnabled) {
       ctx.save();
 
-      ctx.strokeStyle = "rgba(130, 190, 205, 0.10)";
+      ctx.strokeStyle = "rgba(160,215,225,0.10)";
       ctx.lineWidth = 1;
 
       for (let x = 0; x <= WIDTH; x += 30) {
@@ -750,11 +844,15 @@ function sealBoundary() {
       ctx.restore();
     }
 
-    ctx.strokeStyle = "rgba(120, 190, 205, 0.25)";
+    // Play area border
+    ctx.strokeStyle = "rgba(120,210,220,0.30)";
     ctx.lineWidth = 2;
-
     ctx.strokeRect(12, 12, WIDTH - 24, HEIGHT - 24);
   }
+
+  /* =====================================================
+     TRACE DRAWING
+  ===================================================== */
 
   function drawTrace() {
     if (state.trace.length < 2) return;
@@ -771,7 +869,7 @@ function sealBoundary() {
 
       ctx.closePath();
 
-      ctx.fillStyle = "rgba(62, 220, 190, 0.12)";
+      ctx.fillStyle = "rgba(62,220,190,0.12)";
       ctx.fill();
     }
 
@@ -786,13 +884,16 @@ function sealBoundary() {
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.shadowColor = "rgba(66, 230, 194, 0.55)";
+    ctx.shadowColor = "rgba(66,230,194,0.55)";
     ctx.shadowBlur = 10;
 
     ctx.stroke();
-
     ctx.restore();
   }
+
+  /* =====================================================
+     WHEEL DRAWING
+  ===================================================== */
 
   function drawWheel() {
     ctx.save();
@@ -803,7 +904,7 @@ function sealBoundary() {
     ctx.beginPath();
     ctx.arc(0, 0, wheel.radius + 7, 0, Math.PI * 2);
 
-    ctx.fillStyle = "rgba(66, 230, 194, 0.12)";
+    ctx.fillStyle = "rgba(66,230,194,0.12)";
     ctx.fill();
 
     ctx.beginPath();
@@ -846,11 +947,15 @@ function sealBoundary() {
     ctx.restore();
   }
 
+  /* =====================================================
+     CANVAS LABELS
+  ===================================================== */
+
   function drawCanvasLabels() {
     ctx.save();
 
     ctx.font = "12px Arial";
-    ctx.fillStyle = "rgba(220, 245, 245, 0.55)";
+    ctx.fillStyle = "rgba(220,245,245,0.72)";
 
     ctx.fillText("TRACE THE BOUNDARY", 28, 34);
 
@@ -882,8 +987,9 @@ function sealBoundary() {
     let dt = (timestamp - state.lastFrame) / 1000;
 
     state.lastFrame = timestamp;
-
     dt = Math.min(dt, 0.04);
+
+    state.animationTime += dt;
 
     moveWheel(dt);
 
